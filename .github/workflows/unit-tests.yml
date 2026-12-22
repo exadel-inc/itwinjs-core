@@ -1,0 +1,91 @@
+name: Unit tests
+
+# Upstream runs its unit tests in Azure Pipelines (common/config/azure-pipelines/
+# jobs/fast-ci.yaml -> templates/core-build.yaml: `rush build`, then `rush cover`),
+# on pools and with secret groups that only exist in the upstream organisation.
+# This workflow repeats those two commands for the packages whose tests need no
+# iTwin Platform credentials, no iModel/native backend, no browser and no
+# private feed. Adding a package here: it must pass that test on its own.
+#
+# presentation-common is not in the list although it needs none of those: its
+# mocha setup maps test files to their .snap files by replacing lib/cjs/test,
+# but .mocharc.json runs lib/esm/test, so under CI=true (always set on GitHub
+# runners) every snapshot assertion fails for want of a snapshot.
+
+on:
+  pull_request:
+    branches:
+      - master
+      - "release/**"
+    paths-ignore:
+      - "**/*.md"
+      - docs/**
+      - .github/CODEOWNERS
+      - common/changes/**/*.json
+      - "**/CHANGELOG.json"
+      - "**/CHANGELOG.md"
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+# Cancel in-progress runs for the same ref when new commits are pushed.
+concurrency:
+  group: unit-tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: rush build + cover (node-only packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        # SHA-pinned — see .github/actions/rush-setup/action.yml for rationale.
+        # actions/checkout v6.0.2
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Rush setup
+        uses: ./.github/actions/rush-setup
+
+      # Build only the packages under test and what they depend on, not the
+      # monorepo: the full build is what lint-and-extract-api in ci.yaml does.
+      # -p max and VITE_CI match templates/core-build.yaml.
+      - name: rush build
+        run: >-
+          node common/scripts/install-run-rush.js build -v -p max
+          --to @itwin/core-bentley
+          --to @itwin/core-quantity
+          --to @itwin/core-geometry
+          --to @itwin/core-common
+          --to @itwin/core-orbitgt
+          --to @itwin/ecschema-metadata
+          --to @itwin/ecschema-locaters
+          --to @itwin/ecschema-editing
+          --to @itwin/ecschema-rpcinterface-common
+          --to @itwin/ecsql-common
+        env:
+          VITE_CI: true
+
+      # `rush cover` is what the Azure pipeline runs: the package's test script
+      # under coverage, with the coverage thresholds some packages set.
+      # --only runs just these projects, not their dependencies. -p 2 because a
+      # 4 vCPU runner is shared with vitest's own workers (maxWorkers: 3).
+      - name: rush cover
+        run: >-
+          node common/scripts/install-run-rush.js cover -v -p 2
+          --only @itwin/core-bentley
+          --only @itwin/core-quantity
+          --only @itwin/core-geometry
+          --only @itwin/core-common
+          --only @itwin/core-orbitgt
+          --only @itwin/ecschema-metadata
+          --only @itwin/ecschema-locaters
+          --only @itwin/ecschema-editing
+          --only @itwin/ecschema-rpcinterface-common
+          --only @itwin/ecsql-common
+        env:
+          NODE_ENV: development
