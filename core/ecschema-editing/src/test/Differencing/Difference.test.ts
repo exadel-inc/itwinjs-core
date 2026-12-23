@@ -123,6 +123,27 @@ describe("Schema Differences", () => {
     expect(differences.conflicts).equals(undefined, "This test should not have conflicts.");
   });
 
+  it("should not create a property modify entry if source property values are undefined", async () => {
+    const schemaJson = (name: string, propertyProps: object) => ({
+      $schema: "https://dev.bentley.com/json_schemas/ec/32/ecschema",
+      name,
+      version: "1.0.0",
+      alias: name.toLowerCase(),
+      items: {
+        TestEntity: {
+          schemaItemType: "EntityClass",
+          properties: [{ name: "TestProperty", type: "PrimitiveProperty", typeName: "string", ...propertyProps }],
+        },
+      },
+    });
+    const sourceSchema = await Schema.fromJson(schemaJson("SourceSchema", {}), new SchemaContext());
+    const targetSchema = await Schema.fromJson(schemaJson("TargetSchema", { label: "Label", description: "Description" }), new SchemaContext());
+
+    const differences = await getSchemaDifferences(targetSchema, sourceSchema);
+    expect(differences.differences).has.lengthOf(0, "This test should not have differences.");
+    expect(differences.conflicts).equals(undefined, "This test should not have conflicts.");
+  });
+
   it("should return dynamic schema reference difference regardless of their version", async () => {
     const sourceContext = await BisTestHelper.getNewContext();
     await Schema.fromJson({

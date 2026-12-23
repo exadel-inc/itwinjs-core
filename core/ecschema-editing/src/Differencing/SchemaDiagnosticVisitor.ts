@@ -266,6 +266,11 @@ export class SchemaDiagnosticVisitor {
       return this.visitMissingProperty(diagnostic);
     }
 
+    // An undefined kindOfQuantity is kept, so the difference validator can report removing it as a conflict.
+    if (sourceValue === undefined && propertyName !== "kindOfQuantity") {
+      return;
+    }
+
     let modifyEntry = this.schemaItemPathDifferences.find((entry): entry is ClassPropertyDifference => {
       return entry.changeType === "modify" && entry.schemaType === SchemaOtherTypes.Property && entry.itemName === property.class.name && entry.path === property.name;
     });
