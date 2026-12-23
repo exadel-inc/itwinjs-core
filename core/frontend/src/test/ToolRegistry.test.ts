@@ -7,6 +7,7 @@ import { ITwinLocalization } from "@itwin/core-i18n";
 import { FuzzySearchResult, FuzzySearchResults } from "../FuzzySearch";
 import { IModelApp } from "../IModelApp";
 import { MockRender } from "../internal/render/MockRender";
+import { IdleTool } from "../tools/IdleTool";
 import { KeyinParseError, Tool } from "../tools/Tool";
 
 // these are later set by executing the TestImmediate tool.
@@ -68,6 +69,13 @@ describe("ToolRegistry", () => {
     if (command) {
       expect(command.prototype).toBeInstanceOf(Tool);
     }
+  });
+
+  it("Should have localized strings for the hidden Idle tool", () => {
+    expect(IdleTool.keyin).toBe("idle");
+    expect(IdleTool.flyover).toBe("Idle");
+    expect(IdleTool.description).toBe("Handles default view navigation input when no other tool is active");
+    expect(IModelApp.tools.findExactMatch("idle")).toBeUndefined();
   });
 
   it("Should execute the TestImmediate command", async () => {

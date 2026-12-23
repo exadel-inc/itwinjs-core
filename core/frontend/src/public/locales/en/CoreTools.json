@@ -229,6 +229,11 @@
       "description": "Selects Element for inspection or manipulation",
       "flyover": "Select Elements"
     },
+    "Idle": {
+      "keyin": "idle",
+      "description": "Handles default view navigation input when no other tool is active",
+      "flyover": "Idle"
+    },
     "AccuDraw": {
       "SessionToggle": {
         "keyin": "accudraw session toggle",
