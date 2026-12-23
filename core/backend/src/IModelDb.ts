@@ -496,6 +496,13 @@ export interface CloseIModelArgs {
   optimize?: boolean;
 }
 
+/** The strategy ECDb uses to map an ECClass to database tables, as returned by [[IModelDb.getClassMapStrategy]].
+ * A relationship class mapped with "OwnTable", "TablePerHierarchy" or "ExistingTable" is a link table relationship;
+ * one mapped with "ForeignKeyRelationshipInTargetTable" or "ForeignKeyRelationshipInSourceTable" is stored as a navigation property.
+ * @beta
+ */
+export type ClassMapStrategy = "NotMapped" | "OwnTable" | "TablePerHierarchy" | "ExistingTable" | "ForeignKeyRelationshipInTargetTable" | "ForeignKeyRelationshipInSourceTable";
+
 /** An iModel database file. The database file can either be a briefcase or a snapshot.
  * @see [Accessing iModels]($docs/learning/backend/AccessingIModels.md)
  * @see [About IModelDb]($docs/learning/backend/IModelDb.md)
@@ -2243,6 +2250,40 @@ export abstract class IModelDb extends IModel {
   public containsClass(classFullName: string): boolean {
     const classNameParts = classFullName.replace(".", ":").split(":");
     return classNameParts.length === 2 && this[_nativeDb].getECClassMetaData(classNameParts[0], classNameParts[1]).error === undefined;
+  }
+
+  /** Get the strategy ECDb uses to map the specified class to database tables.
+   * For example, a relationship class whose strategy is "OwnTable", "TablePerHierarchy" or "ExistingTable" is a link table relationship.
+   * @param classFullName The full name of the class, for example, SomeSchema:SomeClass or SomeSchema.SomeClass. The schema alias may be used instead of the schema name.
+   * @returns The class map strategy, or `undefined` if the iModel does not contain the class.
+   * @beta
+   */
+  public getClassMapStrategy(classFullName: string): ClassMapStrategy | undefined {
+    const [schemaName, className, ...rest] = classFullName.split(/[.:]/);
+    if (className === undefined || rest.length > 0)
+      return undefined;
+
+    const sql = `
+      SELECT
+        CASE cm.MapStrategy
+          WHEN 0 THEN 'NotMapped'
+          WHEN 1 THEN 'OwnTable'
+          WHEN 2 THEN 'TablePerHierarchy'
+          WHEN 3 THEN 'ExistingTable'
+          WHEN 10 THEN 'ForeignKeyRelationshipInTargetTable'
+          WHEN 11 THEN 'ForeignKeyRelationshipInSourceTable'
+        END
+      FROM [ec_Class] [cs]
+        JOIN [ec_ClassMap] [cm] ON [cm].[ClassId] = [cs].[Id]
+        JOIN [ec_Schema] [ss] ON [ss].[Id] = [cs].[SchemaId]
+      WHERE [cs].[Name] = ? COLLATE NOCASE AND ([ss].[Name] = ? COLLATE NOCASE OR [ss].[Alias] = ? COLLATE NOCASE)`;
+
+    return this.withPreparedSqliteStatement(sql, (stmt) => {
+      stmt.bindString(1, className);
+      stmt.bindString(2, schemaName);
+      stmt.bindString(3, schemaName);
+      return stmt.step() === DbResult.BE_SQLITE_ROW ? stmt.getValueString(0) as ClassMapStrategy : undefined;
+    });
   }
 
   /** Query the version of a schema of the specified name in this iModel.

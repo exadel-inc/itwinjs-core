@@ -18,6 +18,7 @@ publish: false
     - [Sheet prototypes](#sheet-prototypes)
     - [Notification when local changes are discarded](#notification-when-local-changes-are-discarded)
     - [Versioned settings for organizations, iTwins, and iModels](#versioned-settings-for-organizations-itwins-and-imodels)
+    - [Class map strategy](#class-map-strategy)
   - [Common](#common)
     - [Multiple iModel settings container error](#multiple-imodel-settings-container-error)
   - [API deprecations](#api-deprecations)
@@ -183,6 +184,10 @@ await WorkspaceEditor.deleteSettingDictionary({ iTwinId, iModelId, name: "myApp"
 Each save or delete that changes a dictionary publishes a new immutable version under one write lock, with same-process calls serialized per scope. The first publish (for a new container or an existing `0.0.0` container) is always `1.0.0`. Later changes increment by `versionType` (`"patch"` by default, `"minor"`, or `"major"`). Unchanged saves and deletes of absent dictionaries publish nothing. `getITwinWorkspace` loads the latest published version of each container (containers with only `0.0.0` still load).
 
 See [Workspaces and settings]($docs/learning/backend/Workspace.md#itwin-and-imodel-settings) for full details.
+
+### Class map strategy
+
+[IModelDb.getClassMapStrategy]($backend) returns the [ClassMapStrategy]($backend) ECDb uses to map a class to database tables, such as `"TablePerHierarchy"`, `"OwnTable"` or `"ForeignKeyRelationshipInTargetTable"`, or `undefined` if the class is not in the iModel. It replaces the `isLinkTableRelationship` method of the now-internal native database: a relationship class mapped with `"OwnTable"`, `"TablePerHierarchy"` or `"ExistingTable"` is a link table relationship.
 
 ## Common
 
