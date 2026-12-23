@@ -85,15 +85,21 @@ ECSQL defines a set of built-in system properties. They don't have to be defined
 
 Property | Description
 -- | --
-ECInstanceId | Is the unique identifier for an ECInstance.
+ECInstanceId | Is the unique identifier for an [ECInstance](./Glossary.md#ecinstance). See [ECInstanceId](./Glossary.md#ecinstanceid).
 ECClassId | Refers to the ECClassId of an ECClass. It uniquely identifies an ECClass in the iModel.
 
-> In iTwin.js the *ECClassId* is formatted as fully qualified class name when used in the SELECT clause.
+An ECInstanceId is a 64-bit integer. It is unique among all instances of the same root class hierarchy (for example, all subclasses of `bis.Element` share one set of ids), so the combination of ECClassId and ECInstanceId identifies an ECInstance in the iModel. For an [Element](./Glossary.md#element) the ECInstanceId is its [ElementId](../bis/guide/fundamentals/element-fundamentals.md#elementids-in-imodels). ECInstanceId can be used in any clause of an ECSQL statement, for example to filter by id in the WHERE clause or to bind an id as a parameter.
 
-### Example
+In query results both ECInstanceId and ECClassId are returned as hexadecimal [Id64String]($bentley) values with the default [row formats](./ECSQLRowFormat.md). The ECClassId is **not** converted to a class name unless the deprecated `UseJsPropertyNames` row format or the deprecated `convertClassIdsToClassNames` option is used. To get a class name, use the [ec_classname](./ECSqlReference/ECSqlFunctions.md#ec_classname-ecclassid--format-string--format-id) function explicitly.
+
+### Examples
 
 ```sql
-SELECT Parent, ECClassId FROM bis.Element WHERE ECInstanceId=123
+SELECT Parent, ECClassId FROM bis.Element WHERE ECInstanceId=0x20000000004
+```
+
+```sql
+SELECT ECInstanceId, ec_classname(ECClassId, 's.c') AS ClassName FROM bis.Element WHERE ECInstanceId=0x20000000004
 ```
 
 ## Basic data types in ECSQL

@@ -9,7 +9,7 @@ ECSQL defines a set of built-in system properties. They don't have to be defined
 | ECInstanceId | Is the unique identifier for an ECInstance.                                             |
 | ECClassId    | Refers to the ECClassId of an ECClass. It uniquely identifies an ECClass in the iModel. |
 
-> In iTwin.js the _ECClassId_ is formatted as fully qualified class name when used in the SELECT clause.
+> In iTwin.js both _ECInstanceId_ and _ECClassId_ are returned as hexadecimal Id strings. The _ECClassId_ is not converted to a class name by default; use the [ec_classname](../ECSqlReference/ECSqlFunctions.md#ec_classname-ecclassid--format-string--format-id) function, e.g. `ec_classname(ECClassId, 's.c')`, to get the fully qualified class name. See [ECInstance](../Glossary.md#ecinstance) and [ECInstanceId](../Glossary.md#ecinstanceid) in the glossary.
 
 ---
 
