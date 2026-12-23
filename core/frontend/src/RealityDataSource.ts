@@ -219,9 +219,9 @@ export namespace RealityDataSource {
   }
 }
 
-/** A named supplier of [RealityDataSource]]s.
+/** A named supplier of [[RealityDataSource]]s.
  * The provider's name is stored in a [RealityDataSourceKey]($common). When the [[RealityDataSource]] is requested from the key,
- * the provider is looked up in [[IModelApp.realityDataSourceProviders]] by its name and, if found, its [[createRealityDataSource]] method
+ * the provider is looked up in [[IModelApp.realityDataSourceProviders]] by its name and, if found, its [[RealityDataSourceProvider.createRealityDataSource]] method
  * is invoked to produce the reality data source.
  * @beta
  */
