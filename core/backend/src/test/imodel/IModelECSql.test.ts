@@ -4,6 +4,8 @@
 *--------------------------------------------------------------------------------------------*/
 import { assert } from "chai";
 import { DbResult, Id64, Id64String } from "@itwin/core-bentley";
+import { QueryBinder } from "@itwin/core-common";
+import { Range2d, Range3d } from "@itwin/core-geometry";
 import { withEditTxn } from "../../EditTxn";
 import { Category, ECSqlStatement, Element, SnapshotDb, SqliteStatement, SqliteValue, SqliteValueType } from "../../core-backend";
 import { IModelTestUtils } from "../IModelTestUtils";
@@ -302,6 +304,23 @@ describe("iModel ECSQL and SQL", () => {
     } finally {
       iModel.close();
     }
+  });
+
+  it("querySpatialOverlapXY ignores Z", () => {
+    const imodel1 = testBimReadonly;
+    const [id, minX, minY, maxX, maxY, maxZ] = imodel1.withQueryReader("SELECT ECInstanceId, MinX, MinY, MaxX, MaxY, MaxZ FROM BisCore.SpatialIndex LIMIT 1", (reader) => reader.toArray()[0]);
+    assert.isTrue(Id64.isValidId64(id));
+
+    // A range covering the element in XY but far above it in Z.
+    const aboveInZ = new Range3d(minX, minY, maxZ + 1000, maxX, maxY, maxZ + 2000);
+    const overlap3d = imodel1.withQueryReader("SELECT ECInstanceId FROM BisCore.SpatialIndex WHERE ECInstanceId MATCH iModel_spatial_overlap_aabb(?)", (reader) => reader.toArray().map((row) => row[0]), QueryBinder.from([aboveInZ]));
+    assert.notInclude(overlap3d, id);
+    assert.isTrue(imodel1.querySpatialOverlapXY(aboveInZ).has(id));
+    assert.isTrue(imodel1.querySpatialOverlapXY(new Range2d(minX, minY, maxX, maxY)).has(id));
+
+    // A range touching the element only at its corner overlaps; one beside it does not.
+    assert.isTrue(imodel1.querySpatialOverlapXY(new Range2d(maxX, maxY, maxX + 10, maxY + 10)).has(id));
+    assert.isFalse(imodel1.querySpatialOverlapXY(new Range2d(maxX + 1, minY, maxX + 10, maxY)).has(id));
   });
 
   it("tryPrepareStatement", () => {
