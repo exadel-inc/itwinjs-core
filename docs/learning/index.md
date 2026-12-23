@@ -57,7 +57,7 @@ The iTwin.js library requires a JavaScript engine with es2017 support.
 - [Referencing linked iModels](./LinkedIModels.md)
 - [Change summaries](./ChangeSummaries.md)
 - [Remote procedure call ("RPC") Interfaces](./RpcInterface)
-- [EC Schema XML File Locaters](./schema-xml-file-locaters.md)
+- [Loading EC Schemas with Schema Locaters](./schema-xml-file-locaters.md)
 
 Step by step instructions to:
 
