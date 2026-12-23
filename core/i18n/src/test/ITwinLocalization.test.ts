@@ -330,14 +330,9 @@ describe("ITwinLocalization", () => {
         assert.equal(localization.getLocalizedString(["NotExist", "MissingKeyObject.MissingString"]), "MissingKeyObject.MissingString");
       });
 
-      // TODO: Fix test on Linux CI environment
-      // On current Linux CI environment, "@POSIX" is appended as a suffix to the locale,
-      // which means that the en-US locales do not get loaded.
-      if (!navigator.userAgent.toLowerCase().includes("linux")) {
-        it("read from en-US fallback", () => {
-          assert.equal(localization.getLocalizedString("OnlyEnglishUS"), "HelloUS");
-        });
-      }
+            it("read from en-US fallback", () => {
+        assert.equal(localization.getLocalizedString("OnlyEnglishUS"), "HelloUS");
+      });
     });
 
     describe("Default Namespace (German)", () => {
@@ -458,14 +453,9 @@ describe("ITwinLocalization", () => {
         assert.equal(localization.getLocalizedString("Test:MissingKeyObject.MissingString"), "MissingKeyObject.MissingString");
       });
 
-      // TODO: Fix test on Linux CI environment
-      // On current Linux CI environment, "@POSIX" is appended as a suffix to the locale,
-      // which means that the en-US locales do not get loaded.
-      if (!navigator.userAgent.toLowerCase().includes("linux")) {
-        it("read from en-US fallback", () => {
-          assert.equal(localization.getLocalizedString("Default:OnlyEnglishUS"), "HelloUS");
-        });
-      }
+            it("read from en-US fallback", () => {
+        assert.equal(localization.getLocalizedString("Default:OnlyEnglishUS"), "HelloUS");
+      });
     });
 
     describe("Given Namespace (German)", () => {
@@ -966,19 +956,32 @@ describe("ITwinLocalization", () => {
   describe("#getLanguageList", () => {
     let languages: readonly string[];
 
-    // TODO: Fix test on Linux CI environment
-    // On current Linux CI environment, "@POSIX" is appended as a suffix to the locale,
-    // which means that the en-US locales do not get loaded.
-    if (!navigator.userAgent.toLowerCase().includes("linux")) {
-      it("default list includes en and the user's language", async () => {
-        localization = new ITwinLocalization();
-        await localization.initialize([]);
+    it("default list includes en and the user's language", async () => {
+      localization = new ITwinLocalization();
+      await localization.initialize([]);
 
-        languages = localization.getLanguageList();
-        assert.isTrue(languages.includes(navigator.language));
-        assert.isTrue(languages.includes("en"));
-      });
-    }
+      languages = localization.getLanguageList();
+      assert.isTrue(languages.includes(navigator.language.split("@")[0]));
+      assert.isTrue(languages.includes("en"));
+    });
+
+    it("strips POSIX modifier from detected language", async () => {
+      const lang = document.documentElement.getAttribute("lang");
+      document.documentElement.setAttribute("lang", "en-US@POSIX");
+      try {
+        localization = new ITwinLocalization({ detectorOptions: { order: ["htmlTag"] } });
+        await localization.initialize(["Default"]);
+      } finally {
+        if (lang === null)
+          document.documentElement.removeAttribute("lang");
+        else
+          document.documentElement.setAttribute("lang", lang);
+      }
+
+      languages = localization.getLanguageList();
+      assert.equal(languages[0], "en-US");
+      assert.equal(localization.getLocalizedString("OnlyEnglishUS"), "HelloUS");
+    });
 
     it("when non-english language is set as default, that language and english are included in langauge list", async () => {
       germanLocalization = new ITwinLocalization({ initOptions: { lng: "de" } });
