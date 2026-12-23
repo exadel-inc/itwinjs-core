@@ -100,6 +100,15 @@ describe("Relationships batched lookup", () => {
     expect(await imodel.relationships.queryInstancesProps(ElementGroupsMembers.classFullName, criteria, { usePrimaryConn: false })).to.deep.equal(batch);
   });
 
+  it("tryGetInstance returns undefined for invalid ids instead of throwing", () => {
+    const cls = ElementGroupsMembers.classFullName;
+    const zero = 0 as unknown as Id64String; // callers may pass a numeric 0, as reported
+    for (const criterion of [{ sourceId: elementIds[0], targetId: zero }, { sourceId: zero, targetId: elementIds[1] }, { sourceId: elementIds[0], targetId: Id64.invalid }, zero, Id64.invalid]) {
+      expect(imodel.relationships.tryGetInstanceProps(cls, criterion)).to.be.undefined;
+      expect(imodel.relationships.tryGetInstance(cls, criterion)).to.be.undefined;
+    }
+  });
+
   it("returns an empty array for empty criteria", async () => {
     expect(await imodel.relationships.queryInstancesProps(ElementGroupsMembers.classFullName, [])).to.deep.equal([]);
     expect(await imodel.relationships.queryInstances(ElementGroupsMembers.classFullName, [])).to.deep.equal([]);
