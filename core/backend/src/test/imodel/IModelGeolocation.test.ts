@@ -489,6 +489,46 @@ describe("iModel geolocation", () => {
       await convertTest("Error5.bim", { horizontalCRS: { id: "UTM84-17N" }, verticalCRS: { id: "ELLIPSOID" } }, { horizontalCRS: { id: "badfood" }, verticalCRS: { id: "GEOID" } }, { x: 1473327.251, y: 1257049.636, z: 0.0 }, { p: { x: 473325.6830048648, y: 257049.77062273448, z: -47.87643904264457 }, s: GeoCoordStatus.NoGCSDefined });
 
     });
+
+    it("should identify a horizontal CRS by EPSG code equivalently to its id", async () => {
+      const iModelCoord: XYZProps = { x: 500000, y: 4000000, z: 0 };
+      const targets: GeographicCRSProps[] = [
+        { horizontalCRS: { epsg: 32066 }, verticalCRS: { id: "GEOID" } },
+        { horizontalCRS: { id: "NAD27.BLM-16N.ft" }, verticalCRS: { id: "GEOID" } },
+      ];
+      const fileGCSs: GeographicCRSProps[] = [
+        { horizontalCRS: { epsg: 26916 }, verticalCRS: { id: "NAVD88" } },
+        { horizontalCRS: { id: "UTM83-16" }, verticalCRS: { id: "NAVD88" } },
+      ];
+
+      const results: PointWithStatus[] = [];
+      for (const fileGCS of fileGCSs) {
+        const iModel = SnapshotDb.createEmpty(IModelTestUtils.prepareOutputFile("IModel", `Epsg-${fileGCS.horizontalCRS?.epsg ?? fileGCS.horizontalCRS?.id}.bim`), {
+          rootSubject: { name: "TestSubject" },
+          projectExtents: { low: { x: -300, y: -300, z: -20 }, high: { x: 500, y: 500, z: 400 } },
+        });
+        withEditTxn(iModel, (txn) => {
+          iModel.setGeographicCoordinateSystem(fileGCS);
+          txn.updateIModelProps();
+        });
+
+        for (const target of targets) {
+          const response = await iModel.getGeoCoordinatesFromIModelCoordinates({ target: JSON.stringify(target), iModelCoords: [iModelCoord] });
+          results.push(response.geoCoords[0]);
+          const back = await iModel.getIModelCoordinatesFromGeoCoordinates({ source: JSON.stringify(target), geoCoords: [response.geoCoords[0].p] });
+          expect(back.iModelCoords[0].s).to.equal(GeoCoordStatus.Success);
+          expect(Point3d.fromJSON(back.iModelCoords[0].p).isAlmostEqual(Point3d.fromJSON(iModelCoord), 0.001)).to.be.true;
+        }
+        iModel.close();
+      }
+
+      const expected = Point3d.fromJSON(results[0].p);
+      expect(expected.isAlmostEqual(Point3d.fromJSON(iModelCoord), 1)).to.be.false;
+      for (const result of results) {
+        expect(result.s).to.equal(GeoCoordStatus.Success);
+        expect(Point3d.fromJSON(result.p).isAlmostEqual(expected, 0.01)).to.be.true;
+      }
+    });
   });
 
   it("should be able to create a snapshot IModel and set geolocation by ECEF", async () => {
