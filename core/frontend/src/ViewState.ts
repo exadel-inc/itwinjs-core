@@ -348,6 +348,9 @@ export abstract class ViewState extends ElementState {
 
   /** Create a new ViewState object from a set of properties. Generally this is called internally by [[IModelConnection.Views.load]] after the properties
    * have been read from an iModel. But, it can also be used to create a ViewState in memory, from scratch or from properties stored elsewhere.
+   * @note This base implementation always returns `undefined`. Call it on a concrete subclass such as [[SpatialViewState]], [[DrawingViewState]] or
+   * [[SheetViewState]], or use [[IModelConnection.Views.convertViewStatePropsToViewState]] to create the right kind of ViewState from props
+   * obtained via [[ViewState.toProps]].
    */
   public static createFromProps(_props: ViewStateProps, _iModel: IModelConnection): ViewState | undefined { return undefined; }
 
