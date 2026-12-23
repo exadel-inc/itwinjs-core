@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "Allow filtering available coordinate reference systems by an array of units.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend"
+}

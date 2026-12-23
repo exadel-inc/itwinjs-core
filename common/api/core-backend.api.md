@@ -4021,7 +4021,7 @@ export function getAvailableCoordinateReferenceSystems(args: GetAvailableCoordin
 export interface GetAvailableCoordinateReferenceSystemsArgs {
     extent?: Range2dProps;
     includeWorld?: boolean;
-    unit?: string;
+    unit?: string | string[];
 }
 
 // @beta

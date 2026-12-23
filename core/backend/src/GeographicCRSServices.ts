@@ -48,11 +48,11 @@ export interface GetAvailableCoordinateReferenceSystemsArgs {
    */
   includeWorld?: boolean;
   /**
-   * If provided, filter coordinate reference systems by unit name.
+   * If provided, filter coordinate reference systems by unit name, or by any of an array of unit names.
    * Matching is case-insensitive.
    * Use [[getAvailableCRSUnits]] to get a list of canonical unit names.
    */
-  unit?: string;
+  unit?: string | string[];
 }
 
 /** Describes a vertical coordinate reference system produced by [[getAvailableVerticalCoordinateReferenceSystems]].
@@ -108,11 +108,16 @@ export async function getAvailableCoordinateReferenceSystems(
   args: GetAvailableCoordinateReferenceSystemsArgs
 ): Promise<AvailableCoordinateReferenceSystemProps[]> {
   GeoCoordConfig.loadDefaultDatabases();
-  return IModelNative.platform.GeoServices.getListOfCRS(
+  const listOfCRS = IModelNative.platform.GeoServices.getListOfCRS(
     args.extent,
     args.includeWorld,
-    args.unit
+    typeof args.unit === "string" ? args.unit : undefined
   );
+  if (!Array.isArray(args.unit))
+    return listOfCRS;
+
+  const units = args.unit.map((unit) => unit.toLowerCase());
+  return listOfCRS.filter((crs) => crs.unit !== undefined && units.includes(crs.unit.toLowerCase()));
 }
 
 /** Get a list of Vertical Coordinate Reference Systems.

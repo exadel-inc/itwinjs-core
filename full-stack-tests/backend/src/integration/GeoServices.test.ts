@@ -1350,6 +1350,18 @@ describe("GeoServices", () => {
         );
       }
     });
+
+    it("can filter by multiple CRS units", async () => {
+      const meterList = await getAvailableCoordinateReferenceSystems({ includeWorld: true, unit: "Meter" });
+      const usFootList = await getAvailableCoordinateReferenceSystems({ includeWorld: true, unit: "USSurveyFoot" });
+      const multiUnitList = await getAvailableCoordinateReferenceSystems({ includeWorld: true, unit: ["meter", "USSURVEYFOOT"] });
+
+      assert.sameMembers(
+        multiUnitList.map((crs) => crs.name),
+        [...meterList, ...usFootList].map((crs) => crs.name),
+      );
+      assert.isEmpty(await getAvailableCoordinateReferenceSystems({ includeWorld: true, unit: [] }));
+    });
   });
 
   it("should not be able to interpret an invalid GeographicCRS", async () => {
