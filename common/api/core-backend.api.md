@@ -1312,6 +1312,9 @@ export interface CheckpointProps extends TokenArg {
     readonly reattachSafetySeconds?: number;
 }
 
+// @beta
+export type ClassMapStrategy = "NotMapped" | "OwnTable" | "TablePerHierarchy" | "ExistingTable" | "ForeignKeyRelationshipInTargetTable" | "ForeignKeyRelationshipInSourceTable";
+
 // @public
 export class ClassRegistry {
     static findRegisteredClass(classFullName: string): typeof Entity | undefined;
@@ -4283,6 +4286,8 @@ export abstract class IModelDb extends IModel {
     forEachMetaData(classFullName: string, wantSuper: boolean, func: PropertyCallback, includeCustom?: boolean): void;
     generateElementGraphics(request: ElementGraphicsRequestProps): Promise<Uint8Array | undefined>;
     getBriefcaseId(): BriefcaseId;
+    // @beta
+    getClassMapStrategy(classFullName: string): ClassMapStrategy | undefined;
     // @internal
     getClassNameFromId(classId: string): Id64String;
     getGeoCoordinatesFromIModelCoordinates(props: GeoCoordinatesRequestProps): Promise<GeoCoordinatesResponseProps>;

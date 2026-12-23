@@ -172,6 +172,18 @@ describe("iModel metadata and schemas", () => {
       checkElementMetaData(metaData);
   });
 
+  it("should get class map strategy", () => {
+    const imodel = testBimReadonly;
+    expect(imodel.getClassMapStrategy("BisCore:Element")).to.equal("TablePerHierarchy");
+    expect(imodel.getClassMapStrategy("BisCore.ElementRefersToElements")).to.equal("TablePerHierarchy");
+    expect(imodel.getClassMapStrategy("bis:ElementRefersToElements")).to.equal("TablePerHierarchy");
+    expect(imodel.getClassMapStrategy("BisCore:ElementOwnsChildElements")).to.equal("ForeignKeyRelationshipInTargetTable");
+    expect(imodel.getClassMapStrategy("BisCore:CodeSpec")).to.equal("OwnTable");
+    expect(imodel.getClassMapStrategy("BisCore:ClassHasHandler")).to.equal("NotMapped");
+    expect(imodel.getClassMapStrategy("BisCore:NoSuchClass")).to.be.undefined;
+    expect(imodel.getClassMapStrategy("NoSchemaSeparator")).to.be.undefined;
+  });
+
   it("should iterate through metadata for a relationship", async () => {
     const imodelPath = IModelTestUtils.prepareOutputFile("IModel", "metadata-relationshipMetadata-iterate.bim");
     const imodel = trackMutableIModel(SnapshotDb.createEmpty(imodelPath, { rootSubject: { name: "relationshipMetadata" } }));
