@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-frontend",
+      "comment": "Fix PanViewTool and RotateViewTool jumping the camera when the cursor moves into another viewport while dragging.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-frontend"
+}
