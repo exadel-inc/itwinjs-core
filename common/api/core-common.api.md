@@ -1311,6 +1311,13 @@ export interface ChannelRootAspectProps extends ElementAspectProps {
     owner: string;
 }
 
+// @beta
+export interface ClassificationSystemProps extends DefinitionElementProps {
+    edition?: string;
+    location?: string;
+    source?: string;
+}
+
 // @internal
 export interface ClassifierTileTreeId {
     // (undocumented)
