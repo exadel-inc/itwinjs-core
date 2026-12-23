@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-i18n",
+      "comment": "Fix region-specific localizations not loading when the detected language has a POSIX modifier suffix (e.g. `en-US@POSIX`).",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-i18n",
+  "email": "colleague@exadel.com"
+}

@@ -14,6 +14,17 @@ import type { Localization } from "@itwin/core-common";
 
 const DEFAULT_MAX_RETRIES: number = 1; // a low number prevents wasted time and potential timeouts when requesting localization files throws an error
 
+/** Language detector that strips POSIX locale modifiers (e.g. "en-US@POSIX" -> "en-US"), which some operating systems
+ * append to language names and which would otherwise prevent region-specific translations from loading.
+ */
+class LanguageDetector extends i18nextBrowserLanguageDetector {
+  public override detect(detectionOrder?: DetectorOptions["order"]) {
+    const found = super.detect(detectionOrder);
+    const strip = (code: string) => code.split("@")[0];
+    return Array.isArray(found) ? found.map(strip) : found && strip(found);
+  }
+}
+
 /** Options for ITwinLocalization
  *  @public
  */
@@ -63,7 +74,7 @@ export class ITwinLocalization implements Localization {
     };
 
     this.i18next
-      .use(options?.detectorPlugin ?? i18nextBrowserLanguageDetector)
+      .use(options?.detectorPlugin ?? LanguageDetector)
       .use(options?.backendPlugin ?? Backend)
       .use(TranslationLogger);
   }
