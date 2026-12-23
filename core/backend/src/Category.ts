@@ -26,25 +26,32 @@ export class SubCategory extends DefinitionElement {
   public appearance: SubCategoryAppearance;
   /** Optional description of this SubCategory. */
   public description?: string;
+  /** The Rank of a SubCategory indicates how it was created, who is aware of it and where it can be used.
+   * @note The native SubCategory handler in the current @bentley/imodeljs-native does not yet write `rank` when a SubCategory is inserted or updated.
+   * @beta
+   */
+  public rank?: Rank;
 
   protected constructor(props: SubCategoryProps, iModel: IModelDb) {
     super(props, iModel);
     this.appearance = new SubCategoryAppearance(props.appearance);
     this.description = JsonUtils.asString(props.description);
+    this.rank = props.rank;
   }
 
   /**
-   * SubCategory custom HandledProps include 'description' and 'properties'.
+   * SubCategory custom HandledProps include 'description', 'properties' and 'rank'.
    * @inheritdoc
    * @beta
    */
   protected static override readonly _customHandledProps: CustomHandledProperty[] = [
     { propertyName: "description", source: "Class" },
     { propertyName: "properties", source: "Class" },
+    { propertyName: "rank", source: "Class" },
   ];
 
   /**
-   * SubCategory deserializes 'description' and 'properties'.
+   * SubCategory deserializes 'description', 'properties' and 'rank'.
    * @inheritdoc
    * @beta
    */
@@ -56,11 +63,13 @@ export class SubCategory extends DefinitionElement {
     } else {
       elProps.appearance = undefined;
     }
+    if (props.row.rank !== undefined)
+      elProps.rank = JsonUtils.asInt(props.row.rank);
     return elProps;
   }
 
   /**
-   * SubCategory serialize 'description' and 'properties'.
+   * SubCategory serialize 'description', 'properties' and 'rank'.
    * @inheritdoc
    * @beta
    */
@@ -72,6 +81,9 @@ export class SubCategory extends DefinitionElement {
     if (props.appearance !== undefined) {
       inst.properties = JSON.stringify(props.appearance);
     }
+    if (props.rank !== undefined) {
+      inst.rank = props.rank;
+    }
     return inst;
   }
 
@@ -80,6 +92,8 @@ export class SubCategory extends DefinitionElement {
     val.appearance = this.appearance.toJSON();
     if (this.description && this.description.length > 0)
       val.description = this.description;
+    if (undefined !== this.rank)
+      val.rank = this.rank;
     return val;
   }
 
