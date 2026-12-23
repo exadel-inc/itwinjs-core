@@ -14,7 +14,14 @@ import { ChangesetId } from "./ChangesetProps";
 export type IModelVersionProps =
   { first: true, latest?: never, afterChangeSetId?: never, versionName?: never } |
   { latest: true, first?: never, afterChangeSetId?: never, versionName?: never } |
-  { afterChangeSetId: string, first?: never, latest?: never, versionName?: never } |
+  {
+    /** The id of the last changeset that needs to be applied or merged to the iModel.
+     * Note that all changesets up to *and including* this changeset are applied; it does not
+     * describe the state after a changeset *following* this one.
+     * @see [[IModelVersion.asOfChangeSet]]
+     */
+    afterChangeSetId: string, first?: never, latest?: never, versionName?: never,
+  } |
   { versionName: string, first?: never, latest?: never, afterChangeSetId?: never };
 
 /** Option to specify the version of the iModel to be acquired and used
