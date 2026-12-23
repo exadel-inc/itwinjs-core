@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "Fix `IModelDb.Elements.getAspects` returning no aspects for an abstract aspect class after another iModel was queried; the cached derived class ids are now kept per iModel and cleared by `IModelDb.clearCaches`.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend"
+}

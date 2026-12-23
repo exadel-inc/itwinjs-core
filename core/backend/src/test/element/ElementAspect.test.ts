@@ -583,6 +583,44 @@ describe("ElementAspect", () => {
     assert.equal(ExternalSourceAspect.findAllBySource(iModelDb, scopeId1, kind, "<notfound>").length, 0);
   });
 
+  it("should get aspects by abstract class name in iModels with different class ids", async () => {
+    const schemaXml = (name: string, ref: string, classes: string) => `<?xml version="1.0" encoding="UTF-8"?>
+      <ECSchema schemaName="${name}" alias="${name}" version="01.00.00" xmlns="http://www.bentley.com/schemas/Bentley.ECXML.3.2">
+        <ECSchemaReference name="BisCore" version="01.00.00" alias="bis"/>${ref}${classes}
+      </ECSchema>`;
+    const baseSchema = schemaXml("AbstractAspectTest", "", `
+        <ECEntityClass typeName="AbstractAspect" modifier="Abstract"><BaseClass>bis:ElementMultiAspect</BaseClass></ECEntityClass>
+        <ECEntityClass typeName="ConcreteAspect1"><BaseClass>AbstractAspect</BaseClass></ECEntityClass>`);
+    const fillerSchema = schemaXml("FillerSchema", "", `
+        <ECEntityClass typeName="FillerAspect"><BaseClass>bis:ElementMultiAspect</BaseClass></ECEntityClass>`);
+    const derivedSchema = schemaXml("DerivedAspectTest", `<ECSchemaReference name="AbstractAspectTest" version="01.00.00" alias="AbstractAspectTest"/>`, `
+        <ECEntityClass typeName="ConcreteAspect2"><BaseClass>AbstractAspectTest:AbstractAspect</BaseClass></ECEntityClass>`);
+
+    const insertAspect = (db: SnapshotDb, classFullName: string) => withEditTxn(db, (txn) => txn.insertAspect({ classFullName, element: { id: IModel.rootSubjectId } }));
+    const abstractAspectClasses = (db: SnapshotDb) => db.elements.getAspects(IModel.rootSubjectId, "AbstractAspectTest:AbstractAspect").map((a) => a.classFullName).sort();
+
+    const db1 = SnapshotDb.createEmpty(IModelTestUtils.prepareOutputFile("ElementAspect", "AbstractAspect1.bim"), { rootSubject: { name: "AbstractAspect1" } });
+    const db2 = SnapshotDb.createEmpty(IModelTestUtils.prepareOutputFile("ElementAspect", "AbstractAspect2.bim"), { rootSubject: { name: "AbstractAspect2" } });
+    await db1.importSchemaStrings([baseSchema]);
+    await db2.importSchemaStrings([fillerSchema]); // shifts the class ids of the schema imported next
+    await db2.importSchemaStrings([baseSchema]);
+    const classId = (db: SnapshotDb) => db.withQueryReader("SELECT ECInstanceId FROM meta.ECClassDef WHERE Name='ConcreteAspect1'", (reader) => reader.step() && reader.current[0]);
+    expect(classId(db1)).not.to.equal(classId(db2));
+
+    insertAspect(db1, "AbstractAspectTest:ConcreteAspect1");
+    insertAspect(db2, "AbstractAspectTest:ConcreteAspect1");
+    expect(abstractAspectClasses(db1)).to.deep.equal(["AbstractAspectTest:ConcreteAspect1"]);
+    expect(abstractAspectClasses(db2)).to.deep.equal(["AbstractAspectTest:ConcreteAspect1"]);
+
+    // a schema import clears the cached derived class ids
+    await db1.importSchemaStrings([derivedSchema]);
+    insertAspect(db1, "DerivedAspectTest:ConcreteAspect2");
+    expect(abstractAspectClasses(db1)).to.deep.equal(["AbstractAspectTest:ConcreteAspect1", "DerivedAspectTest:ConcreteAspect2"]);
+
+    db1.close();
+    db2.close();
+  });
+
   it("should create ChannelRootAspect with correct relationship class", async () => {
     const iModelDb = SnapshotDb.createEmpty(IModelTestUtils.prepareOutputFile("ElementAspect", "ChannelRootAspectTest.bim"), { rootSubject: { name: "ChannelRootAspectTest" } });
 
