@@ -1055,8 +1055,8 @@ abstract class HandleWithInertia extends ViewingToolHandle implements Animator {
     if (ToolSettings.viewingInertia.enabled && !inDynamics && undefined !== this._inertiaVec)
       return this.beginAnimation();
 
-    const vp = ev.viewport;
-    if (undefined === vp)
+    const vp = this.viewTool.viewport;
+    if (undefined === vp || ev.viewport !== vp)
       return false;
 
     const thisPtNpc = vp.worldToNpc(ev.point);
