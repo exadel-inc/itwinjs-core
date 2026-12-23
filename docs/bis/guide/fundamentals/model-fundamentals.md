@@ -44,6 +44,8 @@ Model its identity. The value of the model's Id matches the value of the modeled
 
 The Model is related to its modeled Element via the `ModelModelsElement` relationship. Also, a Model does not store a name of its own. Instead, its name comes from the `CodeValue` of its modeled element.
 
+The exception is a Model whose modeled element is an `InformationPartitionElement`. A Partition's `CodeValue` is usually not meaningful to a business, so the `CodeValue` of the Partition's parent `Subject` is typically what is considered the name of that Model. See [InformationPartitionElements](../data-organization/top-of-the-world.md#informationpartitionelements).
+
 See [Information Hierarchy](../data-organization/information-hierarchy.md) for more details.
 
 <!-- WIP
