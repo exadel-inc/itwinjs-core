@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "Relationships.tryGetInstance and tryGetInstanceProps return undefined instead of throwing when given an invalid Id.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend"
+}

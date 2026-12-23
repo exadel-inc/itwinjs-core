@@ -597,6 +597,9 @@ export class Relationships {
     // time. Query using the non-deprecated UseECSqlPropertyNames format and reshape the row into the
     // legacy UseJsPropertyNames shape using ECSchema metadata (see ECSqlInstanceReshaper for why a naive,
     // non-schema-aware rename isn't safe here).
+    if (typeof criteria === "object" ? !Id64.isValidId64(criteria.sourceId) || !Id64.isValidId64(criteria.targetId) : !Id64.isValidId64(criteria))
+      return undefined;
+
     const ecClass = getRuntimeClass(this._iModel, relClassFullName);
     let props: T | undefined;
     if (typeof criteria === "string") {
