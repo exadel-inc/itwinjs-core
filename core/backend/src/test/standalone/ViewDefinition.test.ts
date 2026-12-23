@@ -442,6 +442,20 @@ describe("ViewDefinition", () => {
             new Range2d(0, 0, 100, 100)
           );
         }, IModelError, "baseModelId is invalid");
+
+        // inserting raw props bypasses the constructor, so onInsert must enforce the base model
+        const viewProps = {
+          classFullName: DrawingViewDefinition.classFullName,
+          model: definitionModelId,
+          code: DrawingViewDefinition.createCode(iModel, definitionModelId, "Drawing View"),
+          categorySelectorId: drawingCategorySelectorId,
+          displayStyleId: displayStyle2dId,
+          origin: { x: 0, y: 0 },
+          delta: { x: 100, y: 100 },
+          angle: 0,
+        };
+        assert.throws(() => editTxn.insertElement(viewProps), IModelError, "ViewDefinition2d requires a valid baseModel");
+        assert.throws(() => editTxn.insertElement({ ...viewProps, baseModel: { id: Id64.invalid } } as ElementProps), IModelError, "ViewDefinition2d requires a valid baseModel");
         editTxn.end();
       } finally {
         if (editTxn.isActive)
