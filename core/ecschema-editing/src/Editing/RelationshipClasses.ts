@@ -195,6 +195,25 @@ export class RelationshipClasses extends ECClasses {
     }
   }
 
+  /**
+   * Removes the abstract constraint class from the given relationship constraint.
+   * @param constraint The relationship constraint whose abstract constraint will be removed.
+   * @throws SchemaEditingError with ECEditingStatus.RemoveAbstractConstraint if removal leaves the relationship in an invalid state.
+   */
+  public async removeAbstractConstraint(constraint: RelationshipConstraint): Promise<void> {
+    const existing = constraint.abstractConstraint;
+    const mutableConstraint = constraint as MutableRelationshipConstraint;
+    mutableConstraint.setAbstractConstraint(undefined);
+
+    try {
+      await this.validate(constraint.relationshipClass);
+      await this.validate(constraint);
+    } catch (e: any) {
+      mutableConstraint.setAbstractConstraint(existing);
+      throw new SchemaEditingError(ECEditingStatus.RemoveAbstractConstraint, new RelationshipConstraintId(constraint), e);
+    }
+  }
+
   public async addConstraintClass(constraint: RelationshipConstraint, ecClass: EntityClass | Mixin | RelationshipClass): Promise<void> {
     const mutableConstraint = constraint as MutableRelationshipConstraint;
     mutableConstraint.addClass(new DelayedPromiseWithProps(ecClass.key, async () => ecClass));
