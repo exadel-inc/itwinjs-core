@@ -22,7 +22,7 @@ The query readers accept a [QueryBinder]($common). The same bindings apply to as
 
 [QueryBinder.from]($common) accepts an array of positional values or an object of named values. It infers bindings from the JavaScript values: numbers become doubles, strings become strings, and instances of `Point2d`, `Point3d`, and `Range3d` receive the corresponding geometric binding. Use an explicit method when the parameter needs a specific type, such as `bindId` or `bindInt`.
 
-To bind a GUID represented as a string, use a string parameter with `strToGuid(?)` where the query requires a GUID blob. See [ECSQL built-in functions](./ECSqlReference/ECSqlFunctions.md).
+To bind a GUID represented as a string, use a string parameter with `StrToGuid(?)` where the query requires a GUID blob, for example `WHERE FederationGuid=StrToGuid(?)`. See [StrToGuid](./ECSqlReference/ECSqlFunctions.md#strtoguid-guid-string) and the [FederationGuid lookup example](./backend/ECSQL-queries.md#look-up-element-by-federationguid).
 
 ## Navigation, struct, and array parameters
 

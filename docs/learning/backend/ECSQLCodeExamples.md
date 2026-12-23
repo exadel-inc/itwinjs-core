@@ -19,6 +19,7 @@ Use [IModelDb.createQueryReader]($backend) or [ECDb.createQueryReader]($backend)
 | Default JS-shaped results from `stmt.getRow()` | Prefer `UseECSqlPropertyNames` with explicit aliases and `ec_classname()` projections. If an existing caller requires the exact legacy shape, deprecated `UseJsPropertyNames` can preserve it temporarily. The readers otherwise default to indexed rows for `reader.toArray()`. |
 | Read class IDs with `stmt.getValue(index).getId()` | Use index access or ECSQL-name access with the default options, which preserve class IDs. See [row formats](../ECSQLRowFormat.md). |
 | Read unsaved edits on the owning database connection | `withQueryReader` uses that connection. With `createQueryReader`, specify `usePrimaryConn: true` when required. Async results are still buffered. |
+| `bindGuid` | Bind the GUID with `bindString` and convert it in the ECSQL with `StrToGuid(?)`. See [look up element by FederationGuid](./ECSQL-queries.md#look-up-element-by-federationguid). |
 | `bindNavigation`, `bindStruct`, or `bindArray` | See the binding limitations below; these do not have equivalent working reader bindings for whole navigation, struct, or arbitrary array values. |
 
 For ECDb INSERT, UPDATE, or DELETE statements, use [ECDb.withCachedWriteStatement]($backend) or [ECDb.withWriteStatement]($backend). iModel data modification uses the iModel APIs.

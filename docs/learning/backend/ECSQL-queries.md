@@ -26,6 +26,20 @@ The following ECSQL select statements are examples of useful queries that an app
 [[include:ECSQL-backend-queries.select-element-by-code-value]]
 ```
 
+## Look up element by FederationGuid
+
+GUID properties such as `FederationGuid` are stored as binary values. To compare one with a GUID string, convert the string parameter with the [StrToGuid](../ECSqlReference/ECSqlFunctions.md#strtoguid-guid-string) function. Use [GuidToStr](../ECSqlReference/ECSqlFunctions.md#guidtostr-binary-guid) to return a GUID property as a string.
+
+```ts
+[[include:ECSQL-backend-queries.select-element-by-federation-guid]]
+```
+
+Legacy code using the deprecated [ECSqlStatement]($backend) can bind the GUID string directly to the parameter with [ECSqlStatement.bindGuid]($backend):
+
+```ts
+[[include:ECSQL-backend-queries.select-element-by-federation-guid-bindGuid]]
+```
+
 ## Discover element classes in an iModel
 
 When exploring an unfamiliar iModel, it is useful to see which element classes are present and how many instances of each exist. This query joins element data with the [ECDbMeta](../ECDbMeta.ecschema.md) schema to produce a summary:
