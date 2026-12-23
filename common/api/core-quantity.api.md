@@ -579,6 +579,7 @@ export function parsePrecision(precision: number, type: FormatType, formatName: 
 export interface ParseQuantityError {
     error: ParseError;
     ok: false;
+    suggestedValue?: number;
 }
 
 // @beta
