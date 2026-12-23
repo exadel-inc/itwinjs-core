@@ -40,7 +40,7 @@ export type AnyArrayProperty = PrimitiveArrayProperty | EnumerationArrayProperty
 // @public @preview (undocumented)
 export type AnyClass = EntityClass | Mixin | StructClass | CustomAttributeClass | RelationshipClass;
 
-// @public @preview (undocumented)
+// @public @preview
 export type AnyClassProps = EntityClassProps | MixinProps | CustomAttributeClassProps | RelationshipClassProps;
 
 // @public @preview (undocumented)
@@ -58,13 +58,13 @@ export type AnyPrimitiveProperty = PrimitiveProperty | PrimitiveArrayProperty;
 // @public @preview (undocumented)
 export type AnyProperty = AnyPrimitiveProperty | AnyEnumerationProperty | AnyStructProperty | NavigationProperty;
 
-// @public @preview (undocumented)
+// @public @preview
 export type AnyPropertyProps = PrimitivePropertyProps | StructPropertyProps | PrimitiveArrayPropertyProps | StructArrayPropertyProps | NavigationPropertyProps;
 
 // @public @preview (undocumented)
 export type AnySchemaItem = AnyClass | Enumeration | KindOfQuantity | PropertyCategory | Unit | InvertedUnit | Constant | Phenomenon | UnitSystem | Format;
 
-// @public @preview (undocumented)
+// @public @preview
 export type AnySchemaItemProps = AnyClassProps | EnumerationProps | KindOfQuantityProps | PropertyCategoryProps | SchemaItemUnitProps | InvertedUnitProps | ConstantProps | PhenomenonProps | SchemaItemFormatProps | SchemaItemOverrideFormatProps;
 
 // @public @preview (undocumented)
@@ -86,11 +86,9 @@ export abstract class ArrayProperty extends Property {
     protected setMinOccurs(minOccurs: number): void;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface ArrayPropertyProps extends PrimitiveOrEnumPropertyBaseProps {
-    // (undocumented)
     readonly maxOccurs?: number;
-    // (undocumented)
     readonly minOccurs?: number;
 }
 
@@ -143,13 +141,10 @@ export enum ClassModifier {
 // @beta
 export function classModifierToString(modifier: ECClassModifier): string;
 
-// @public @preview (undocumented)
+// @public @preview
 export interface ClassProps extends SchemaItemProps {
-    // (undocumented)
     readonly baseClass?: string;
-    // (undocumented)
     readonly modifier?: string;
-    // (undocumented)
     readonly properties?: AnyPropertyProps[];
 }
 
@@ -207,15 +202,11 @@ export class Constant extends SchemaItem {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface ConstantProps extends SchemaItemProps {
-    // (undocumented)
     readonly definition: string;
-    // (undocumented)
     readonly denominator?: number;
-    // (undocumented)
     readonly numerator?: number;
-    // (undocumented)
     readonly phenomenon: string;
 }
 
@@ -254,7 +245,7 @@ export class CustomAttributeClass extends ECClass {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface CustomAttributeClassProps extends ClassProps {
     readonly appliesTo: string;
 }
@@ -664,9 +655,8 @@ export class EntityClass extends ECClass implements HasMixins {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface EntityClassProps extends ClassProps {
-    // (undocumented)
     readonly mixins?: string[];
 }
 
@@ -753,19 +743,15 @@ export class EnumerationProperty extends PrimitiveOrEnumPropertyBase {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface EnumerationPropertyProps extends PrimitiveOrEnumPropertyBaseProps {
-    // (undocumented)
     readonly typeName: string;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface EnumerationProps extends SchemaItemProps {
-    // (undocumented)
     readonly enumerators: EnumeratorProps[];
-    // (undocumented)
     readonly isStrict: boolean;
-    // (undocumented)
     readonly type: string;
 }
 
@@ -793,15 +779,11 @@ export interface EnumeratorData {
     readonly value: number | string;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface EnumeratorProps {
-    // (undocumented)
     readonly description?: string;
-    // (undocumented)
     readonly label?: string;
-    // (undocumented)
     readonly name: string;
-    // (undocumented)
     readonly value: string | number;
 }
 
@@ -991,11 +973,9 @@ export class InvertedUnit extends SchemaItem {
     get unitSystem(): LazyLoadedUnitSystem | undefined;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface InvertedUnitProps extends SchemaItemProps {
-    // (undocumented)
     readonly invertsUnit: string;
-    // (undocumented)
     readonly unitSystem: string;
 }
 
@@ -1086,13 +1066,10 @@ export class KindOfQuantity extends SchemaItem {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface KindOfQuantityProps extends SchemaItemProps {
-    // (undocumented)
     readonly persistenceUnit: string;
-    // (undocumented)
     readonly presentationUnits?: string | string[];
-    // (undocumented)
     readonly relativeError: number;
 }
 
@@ -1214,9 +1191,8 @@ export class Mixin extends ECClass {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface MixinProps extends ClassProps {
-    // (undocumented)
     readonly appliesTo: string;
 }
 
@@ -1239,11 +1215,9 @@ export class NavigationProperty extends Property {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface NavigationPropertyProps extends PropertyProps {
-    // (undocumented)
     readonly direction: string;
-    // (undocumented)
     readonly relationshipName: string;
 }
 
@@ -1372,9 +1346,8 @@ export class Phenomenon extends SchemaItem {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface PhenomenonProps extends SchemaItemProps {
-    // (undocumented)
     readonly definition: string;
 }
 
@@ -1385,9 +1358,8 @@ export class PrimitiveArrayProperty extends PrimitiveArrayProperty_base {
     toJSON(): PrimitiveArrayPropertyProps;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface PrimitiveArrayPropertyProps extends ArrayPropertyProps {
-    // (undocumented)
     readonly typeName: string;
 }
 
@@ -1434,17 +1406,12 @@ export abstract class PrimitiveOrEnumPropertyBase extends Property {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface PrimitiveOrEnumPropertyBaseProps extends PropertyProps {
-    // (undocumented)
     readonly extendedTypeName?: string;
-    // (undocumented)
     readonly maxLength?: number;
-    // (undocumented)
     readonly maxValue?: number;
-    // (undocumented)
     readonly minLength?: number;
-    // (undocumented)
     readonly minValue?: number;
 }
 
@@ -1463,9 +1430,8 @@ export class PrimitiveProperty extends PrimitiveOrEnumPropertyBase {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface PrimitivePropertyProps extends PrimitiveOrEnumPropertyBaseProps {
-    // (undocumented)
     readonly typeName: string;
 }
 
@@ -1608,9 +1574,8 @@ export class PropertyCategory extends SchemaItem {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface PropertyCategoryProps extends SchemaItemProps {
-    // (undocumented)
     readonly priority: number;
 }
 
@@ -1662,29 +1627,19 @@ export enum PropertyKind {
     StructArray = 3
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface PropertyProps {
-    // (undocumented)
     readonly category?: string;
-    // (undocumented)
     readonly customAttributes?: Array<{
         [value: string]: any;
     }>;
-    // (undocumented)
     readonly description?: string;
-    // (undocumented)
     readonly inherited?: boolean;
-    // (undocumented)
     readonly isReadOnly?: boolean;
-    // (undocumented)
     readonly kindOfQuantity?: string;
-    // (undocumented)
     readonly label?: string;
-    // (undocumented)
     readonly name: string;
-    // (undocumented)
     readonly priority?: number;
-    // (undocumented)
     readonly type: string;
 }
 
@@ -1829,15 +1784,11 @@ export class RelationshipClass extends ECClass {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface RelationshipClassProps extends ClassProps {
-    // (undocumented)
     readonly source: RelationshipConstraintProps;
-    // (undocumented)
     readonly strength: string;
-    // (undocumented)
     readonly strengthDirection: string;
-    // (undocumented)
     readonly target: RelationshipConstraintProps;
 }
 
@@ -1893,21 +1844,15 @@ export class RelationshipConstraint implements CustomAttributeContainerProps {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface RelationshipConstraintProps {
-    // (undocumented)
     readonly abstractConstraint?: string;
-    // (undocumented)
     readonly constraintClasses: string[];
-    // (undocumented)
     readonly customAttributes?: Array<{
         [value: string]: any;
     }>;
-    // (undocumented)
     readonly multiplicity: string;
-    // (undocumented)
     readonly polymorphic: boolean;
-    // (undocumented)
     readonly roleLabel: string;
 }
 
@@ -2321,7 +2266,7 @@ export abstract class SchemaItem {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export type SchemaItemFormatProps = SchemaItemProps & FormatProps;
 
 // @public @preview
@@ -2339,35 +2284,24 @@ export class SchemaItemKey {
     get schemaName(): string;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface SchemaItemOverrideFormatProps extends SchemaItemFormatProps {
-    // (undocumented)
     readonly parent: string;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface SchemaItemProps {
-    // (undocumented)
     readonly $schema?: string;
-    // (undocumented)
     readonly customAttributes?: Array<{
         [value: string]: any;
     }>;
-    // (undocumented)
     readonly description?: string;
-    // (undocumented)
     readonly label?: string;
-    // (undocumented)
     readonly name?: string;
-    // (undocumented)
     readonly originalECSpecMajorVersion?: number;
-    // (undocumented)
     readonly originalECSpecMinorVersion?: number;
-    // (undocumented)
     readonly schema?: string;
-    // (undocumented)
     readonly schemaItemType?: string;
-    // (undocumented)
     readonly schemaVersion?: string;
 }
 
@@ -2409,19 +2343,13 @@ export function schemaItemTypeToString(value: SchemaItemType): string;
 // @internal (undocumented)
 export function schemaItemTypeToXmlString(value: SchemaItemType): string;
 
-// @public @preview (undocumented)
+// @public @preview
 export interface SchemaItemUnitProps extends SchemaItemProps {
-    // (undocumented)
     readonly definition: string;
-    // (undocumented)
     readonly denominator?: number;
-    // (undocumented)
     readonly numerator?: number;
-    // (undocumented)
     readonly offset?: number;
-    // (undocumented)
     readonly phenomenon: string;
-    // (undocumented)
     readonly unitSystem: string;
 }
 
@@ -2581,33 +2509,22 @@ export class SchemaPartVisitorDelegate {
     visitSchemaSync(schema: Schema, fullSchema?: boolean): void;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface SchemaProps {
-    // (undocumented)
     readonly $schema: string;
-    // (undocumented)
     readonly alias: string;
-    // (undocumented)
     readonly customAttributes?: Array<{
         [value: string]: any;
     }>;
-    // (undocumented)
     readonly description?: string;
-    // (undocumented)
     readonly ecSpecMajorVersion?: number;
-    // (undocumented)
     readonly ecSpecMinorVersion?: number;
-    // (undocumented)
     readonly items?: {
         [name: string]: SchemaItemProps;
     };
-    // (undocumented)
     readonly label?: string;
-    // (undocumented)
     readonly name: string;
-    // (undocumented)
     readonly references?: SchemaReferenceProps[];
-    // (undocumented)
     readonly version: string;
 }
 
@@ -2627,11 +2544,9 @@ export class SchemaReadHelper<T = unknown> {
     readSchemaSync(schema: Schema, rawSchema: T): Schema;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface SchemaReferenceProps {
-    // (undocumented)
     readonly name: string;
-    // (undocumented)
     readonly version: string;
 }
 
@@ -3147,9 +3062,8 @@ export class StructArrayProperty extends StructArrayProperty_base {
     constructor(ecClass: ECClass, name: string, type: StructClass);
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface StructArrayPropertyProps extends ArrayPropertyProps {
-    // (undocumented)
     readonly typeName: string;
 }
 
@@ -3163,7 +3077,7 @@ export class StructClass extends ECClass {
     static get schemaItemType(): SchemaItemType;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export type StructClassProps = ClassProps;
 
 // @public @preview (undocumented)
@@ -3183,9 +3097,8 @@ export class StructProperty extends Property {
     toXml(schemaXml: Document): Promise<Element>;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export interface StructPropertyProps extends PropertyProps {
-    // (undocumented)
     readonly typeName: string;
 }
 
@@ -3255,7 +3168,7 @@ export class UnitSystem extends SchemaItem {
     static get schemaItemType(): SchemaItemType;
 }
 
-// @public @preview (undocumented)
+// @public @preview
 export type UnitSystemProps = SchemaItemProps;
 
 // @public @preview (undocumented)
