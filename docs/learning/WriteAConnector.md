@@ -380,7 +380,7 @@ $npm install  --save-dev @itwin/build-tools
 $npm install  --save-dev @itwin/oidc-signin-tool
 ```
 
-Also refer to [Supported Platforms](SupportedPlatforms.md#supported-platforms).
+Also refer to [Supported Platforms](./SupportedPlatforms.md#supported-platforms).
 
 The ConnectorFramework SDK exposes its functionality through three main classes: ConnectorRunner, Synchronizer, and BaseConnector Interface.
 
@@ -453,7 +453,7 @@ Use this method to import any domain schema that is required to publish your dat
 
 #### ImportDynamicSchema
 
-Please refer to [Implement a Dynamic Schema](implementadynamicschema#implement-a-dynamic-schema)
+Please refer to [Implement a Dynamic Schema](./ImplementADynamicSchema.md#implement-a-dynamic-schema)
 
 For background on when to use a dynamic schema, please checkout [Dynamic Schemas](#dynamic-schemas)
 
