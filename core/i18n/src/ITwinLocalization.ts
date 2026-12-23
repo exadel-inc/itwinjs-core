@@ -226,7 +226,15 @@ export class ITwinLocalization implements Localization {
 class TranslationLogger {
   public static readonly type = "logger";
   public log(args: string[]) { Logger.logInfo("i18n", this.createLogMessage(args)); }
-  public warn(args: string[]) { Logger.logWarning("i18n", this.createLogMessage(args)); }
+  public warn(args: string[]) {
+    const message = this.createLogMessage(args);
+    // A missing locale file (e.g. "en-GB" when only "en" exists) is expected and falls back to another language.
+    // registerNamespace logs an error if no language could be loaded, so don't add noise to the logs here.
+    if (/loading namespace .+ for language .+ failed/.test(args[0]))
+      Logger.logInfo("i18n", message);
+    else
+      Logger.logWarning("i18n", message);
+  }
   public error(args: string[]) { Logger.logError("i18n", this.createLogMessage(args)); }
   private createLogMessage(args: string[]) {
     let message = args[0];

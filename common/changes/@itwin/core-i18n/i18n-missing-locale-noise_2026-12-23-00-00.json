@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-i18n",
+      "comment": "Log failures to load a locale file that falls back to another language as info instead of warnings.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-i18n"
+}

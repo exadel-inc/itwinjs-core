@@ -1138,7 +1138,7 @@ describe("ITwinLocalization", () => {
       }
     });
 
-    it("does not log an error when a namespace loads from a fallback language", async () => {
+    it("does not log an error or warning when a namespace loads from a fallback language", async () => {
       const pendingLoads = new Map<string, ReadCallback>();
       const backend: BackendModule = {
         type: "backend",
@@ -1147,14 +1147,18 @@ describe("ITwinLocalization", () => {
       };
       itwinLocalization = new ITwinLocalization({
         backendPlugin: backend,
-        initOptions: { lng: "fr", fallbackLng: "en" },
+        initOptions: { lng: "fr", fallbackLng: "en", debug: true },
       });
       await itwinLocalization.initialize([]);
 
       const loggedErrors: string[] = [];
+      const loggedWarnings: string[] = [];
       // eslint-disable-next-line @typescript-eslint/unbound-method -- Preserve the exact method reference so the test can restore it.
       const originalLogError = Logger.logError;
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- Preserve the exact method reference so the test can restore it.
+      const originalLogWarning = Logger.logWarning;
       Logger.logError = (_category, message) => loggedErrors.push(String(message));
+      Logger.logWarning = (_category, message) => loggedWarnings.push(String(message));
       try {
         const loadPromise = itwinLocalization.registerNamespace("Fallback");
         assert.sameMembers([...pendingLoads.keys()], ["fr/Fallback", "en/Fallback"]);
@@ -1164,9 +1168,11 @@ describe("ITwinLocalization", () => {
         await loadPromise;
 
         assert.isEmpty(loggedErrors);
+        assert.isEmpty(loggedWarnings);
         assert.isTrue(itwinLocalization.i18next.hasResourceBundle("en", "Fallback"));
       } finally {
         Logger.logError = originalLogError;
+        Logger.logWarning = originalLogWarning;
       }
     });
   });
