@@ -126,6 +126,36 @@ describe("Example Code", () => {
 
   });
 
+  it("should convert between element Id, Code, and FederationGuid", () => {
+    const elementId = withEditTxn(iModel, (txn) => Subject.insert(txn, IModel.rootSubjectId, "Subject for identifiers example"));
+
+    // __PUBLISH_EXTRACT_START__ Elements.identifiers
+    // From an Id: load the element (or just its properties) and read its Code and FederationGuid.
+    const element = iModel.elements.getElement(elementId);
+    const elementProps = iModel.elements.getElementProps(elementId);
+    const code: Code = element.code;
+    const federationGuid = iModel.elements.getFederationGuidFromId(elementId); // same as element.federationGuid
+
+    // From a FederationGuid: get the Id, the element, or its properties.
+    const idFromGuid = iModel.elements.getIdFromFederationGuid(federationGuid);
+    const elementFromGuid = iModel.elements.tryGetElement(federationGuid!);
+    const propsFromGuid = iModel.elements.tryGetElementProps({ federationGuid });
+
+    // From a Code: get the Id, the element, or its properties. A Code is (CodeSpec, scope, value).
+    const subjectCode = Subject.createCode(iModel, IModel.rootSubjectId, "Subject for identifiers example");
+    const idFromCode = iModel.elements.queryElementIdByCode(subjectCode);
+    const elementFromCode = iModel.elements.tryGetElement(subjectCode);
+    const propsFromCode = iModel.elements.tryGetElementProps({ code: subjectCode });
+    // __PUBLISH_EXTRACT_END__
+
+    assert.isTrue(Code.equalCodes(code, subjectCode));
+    assert.isDefined(federationGuid);
+    assert.equal(federationGuid, element.federationGuid);
+    assert.equal(federationGuid, elementProps.federationGuid);
+    for (const id of [idFromGuid, elementFromGuid?.id, propsFromGuid?.id, idFromCode, elementFromCode?.id, propsFromCode?.id])
+      assert.equal(id, elementId);
+  });
+
   it("export elements from local bim file", async () => {
     const inFile = `${KnownTestLocations.assetsDir}\\test.bim`; // contains 3 translates of a sphere
     const elementIds: Id64Array = ["0x1d"]; // one of the spheres
