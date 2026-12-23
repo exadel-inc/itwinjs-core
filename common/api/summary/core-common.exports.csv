@@ -122,6 +122,7 @@ beta;interface;ChannelControlError
 beta;namespace;ChannelControlError
 public;interface;ChannelRootAspectProps
 preview;interface;ChannelRootAspectProps
+beta;interface;ClassificationSystemProps
 internal;interface;ClassifierTileTreeId
 beta;interface;ClearTextStyleOptions
 public;class;ClipIntersectionStyle

@@ -363,6 +363,18 @@ export interface DefinitionElementProps extends ElementProps {
   isPrivate?: boolean;
 }
 
+/** Properties of a ClassificationSystems:ClassificationSystem element.
+ * @beta
+ */
+export interface ClassificationSystemProps extends DefinitionElementProps {
+  /** The organization or publication that defines the classification system. */
+  source?: string;
+  /** The edition (version) of the classification system. */
+  edition?: string;
+  /** A URI pointing to where the classification system is published. */
+  location?: string;
+}
+
 /** Properties of a [SheetBorderPrototype]($backend).
  * @beta
  */
