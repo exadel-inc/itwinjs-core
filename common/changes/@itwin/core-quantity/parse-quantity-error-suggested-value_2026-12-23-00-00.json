@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-quantity",
+      "comment": "Add optional `suggestedValue` to `ParseQuantityError` when an input with repeated separators (e.g. `1,..2`) fails to parse.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-quantity",
+  "email": "colleague@users.noreply.github.com"
+}

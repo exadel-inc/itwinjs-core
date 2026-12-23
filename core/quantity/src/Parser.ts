@@ -41,6 +41,8 @@ export interface ParseQuantityError {
   ok: false;
   /** The specific error that occurred during parsing. */
   error: ParseError;
+  /** A value the input most likely meant, e.g. `1.2` for `1,..2`, when one could be derived from the invalid input. */
+  suggestedValue?: number;
 }
 
 /** Successful result from [[Parser.parseToQuantityValue]] or [[Parser.parseToQuantityValue]].
@@ -1117,7 +1119,18 @@ export class Parser {
       }
     }
 
-    return Parser.getQuantityValueFromParseTokens(tokens, format, unitsConversions);
+    const result = Parser.getQuantityValueFromParseTokens(tokens, format, unitsConversions);
+    if (result.ok || result.error !== ParseError.UnableToConvertParseTokensToQuantity)
+      return result;
+
+    // Suggest a value by collapsing each run of separators that contains a decimal separator (e.g. "1,..2" => "1.2").
+    const separators = `${format.decimalSeparator}${format.thousandSeparator}`.replace(/[\\\]^-]/g, "\\$&");
+    const repaired = inString.replace(new RegExp(`[${separators}]{2,}`, "g"), (run) => run.includes(format.decimalSeparator) ? format.decimalSeparator : run);
+    if (repaired === inString)
+      return result;
+
+    const suggestion = Parser.getQuantityValueFromParseTokens(Parser.parseQuantitySpecification(repaired, format), format, unitsConversions);
+    return suggestion.ok ? { ...result, suggestedValue: suggestion.value } : result;
   }
 
   /** Async Method used to create an array of UnitConversionSpec entries that can be used in synchronous calls to parse units. */

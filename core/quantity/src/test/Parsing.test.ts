@@ -1345,4 +1345,28 @@ describe("Synchronous Parsing tests:", async () => {
     }
     });
 
+  it("should suggest a value when the parse error is caused by repeated separators", async () => {
+    const testData = [
+      // parserSpec parses feet into meters
+      { input: "1,..2", suggestedValue: 1.2 * 0.3048 },
+      { input: "12..34", suggestedValue: 12.34 * 0.3048 },
+      { input: "1..", suggestedValue: 0.3048 },
+      { input: "1.2.3", suggestedValue: undefined },
+      { input: "..", suggestedValue: undefined },
+    ];
+
+    for (const { input, suggestedValue } of testData) {
+      const parseResult = Parser.parseQuantityString(input, parserSpec);
+      if (Parser.isParseError(parseResult)) {
+        expect(parseResult.error).to.eql(ParseError.UnableToConvertParseTokensToQuantity);
+        if (suggestedValue === undefined)
+          expect(parseResult.suggestedValue, `input: ${input}`).to.be.undefined;
+        else
+          expect(parseResult.suggestedValue, `input: ${input}`).closeTo(suggestedValue, 0.0001);
+      } else {
+        expect.fail(`Expected a ParseError with input: ${input}`);
+      }
+    }
+  });
+
 });
