@@ -4,7 +4,7 @@
 *--------------------------------------------------------------------------------------------*/
 import { SchemaItemType } from "@itwin/ecschema-metadata";
 import { SchemaDifferenceWalker } from "../Differencing/SchemaDifferenceVisitor";
-import { AnySchemaDifference, DifferenceType, SchemaOtherTypes, SchemaType } from "../Differencing/SchemaDifference";
+import { AnySchemaDifference, DifferenceType, RelationshipClassDifference, SchemaOtherTypes, SchemaType } from "../Differencing/SchemaDifference";
 
 /**
  * A walker that traverses the schema differences in a certain order and invokes the appropriate
@@ -54,7 +54,7 @@ export class SchemaMergingWalker extends SchemaDifferenceWalker {
       ...differences.filter(filterByType(SchemaItemType.Mixin)),
       ...differences.filter(filterByType(SchemaItemType.StructClass)),
       ...differences.filter(filterByType(SchemaItemType.EntityClass)),
-      ...differences.filter(filterByType(SchemaItemType.RelationshipClass)),
+      ...sortRelationshipClasses(differences.filter(filterByType(SchemaItemType.RelationshipClass)) as RelationshipClassDifference[]),
       ...differences.filter(filterByType(SchemaOtherTypes.EntityClassMixin)),
       ...differences.filter(filterByType(SchemaOtherTypes.RelationshipConstraint)),
       ...differences.filter(filterByType(SchemaOtherTypes.RelationshipConstraintClass)),
@@ -64,4 +64,30 @@ export class SchemaMergingWalker extends SchemaDifferenceWalker {
       ...differences.filter(filterByType(SchemaOtherTypes.CustomAttributeInstance)),
     ]);
   }
+}
+
+/**
+ * Orders relationship class differences so that a relationship class referenced by another
+ * relationship's constraint (abstractConstraint or constraintClasses) gets merged first,
+ * as constraint classes are resolved when the relationship class is created.
+ */
+function sortRelationshipClasses(differences: RelationshipClassDifference[]): RelationshipClassDifference[] {
+  const byName = new Map(differences.map((entry) => [entry.itemName.toLowerCase(), entry]));
+  const visited = new Set<RelationshipClassDifference>();
+  const sorted: RelationshipClassDifference[] = [];
+  const visit = (entry: RelationshipClassDifference) => {
+    if (visited.has(entry))
+      return;
+    visited.add(entry);
+    for (const constraint of [entry.difference.source, entry.difference.target]) {
+      for (const className of [constraint?.abstractConstraint, ...(constraint?.constraintClasses ?? [])]) {
+        const referenced = className && byName.get(className.substring(className.search(/[^.:]*$/)).toLowerCase());
+        if (referenced)
+          visit(referenced);
+      }
+    }
+    sorted.push(entry);
+  };
+  differences.forEach(visit);
+  return sorted;
 }
