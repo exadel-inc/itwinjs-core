@@ -31,6 +31,7 @@ export const _getHubAccess = Symbol.for(sym("getHubAccess"));
 export const _mockCheckpoint = Symbol.for(sym("mockCheckpoint"));
 export const _cache = Symbol.for(sym("cache"));
 export const _instanceKeyCache = Symbol.for(sym("instanceKeyCache"));
+export const _aspectClassIdsCache = Symbol.for(sym("aspectClassIdsCache"));
 /** @internal */
 export const _activeTxn = Symbol.for(sym("activeTxn"));
 /** @internal */

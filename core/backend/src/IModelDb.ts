@@ -72,7 +72,7 @@ import { createNoOpReservations } from "./internal/NoReservations";
 import { IModelDbFonts } from "./IModelDbFonts";
 import { createIModelDbFonts } from "./internal/IModelDbFontsImpl";
 import { createSchemaSyncReservations } from "./internal/SchemaSyncReservations";
-import { _activeTxn, _cache, _close, _hubAccess, _implicitTxn, _instanceKeyCache, _invalidateChannelCache, _nativeDb, _refreshGeographicCoordinateSystem, _refreshIModelProps, _releaseAllLocks, _resetIModelDb, _updateIModelProps, _verifyTxnWrite } from "./internal/Symbols";
+import { _activeTxn, _aspectClassIdsCache, _cache, _close, _hubAccess, _implicitTxn, _instanceKeyCache, _invalidateChannelCache, _nativeDb, _refreshGeographicCoordinateSystem, _refreshIModelProps, _releaseAllLocks, _resetIModelDb, _updateIModelProps, _verifyTxnWrite } from "./internal/Symbols";
 import { QueryMetadataCache } from "./internal/QueryMetadataCache";
 import { ECSpecVersion, ECVersion, type GetSchemaViewArgs, SchemaContext, SchemaJsonLocater, SchemaManifest, type SchemaManifestReferenceRow, type SchemaManifestSchemaRow, SchemaView, type SchemaViewBlob, type SchemaViewDataProvider, SchemaViewManager } from "@itwin/ecschema-metadata";
 import { SchemaMap } from "./Schema";
@@ -1316,6 +1316,7 @@ export abstract class IModelDb extends IModel {
       this._schemaMap = undefined;
       this._schemaContext = undefined;
       this._schemaViewManager?.reset();
+      this.elements[_aspectClassIdsCache].clear();
       this[_nativeDb].clearECDbCache();
     }
     this.elements[_cache].clear();
@@ -3305,7 +3306,10 @@ export namespace IModelDb {
       return this._queryAspect(aspectInstanceId, aspectClassFullName);
     }
 
-    private static classMap = new Map<string, string>();
+    /** Maps an abstract aspect class name to a comma-separated list of the ids of its derived classes in this iModel.
+     * @internal
+     */
+    public readonly [_aspectClassIdsCache] = new Map<string, string>();
 
     private getAspectPropsFromInstanceQuery(rawInstance: unknown): ElementAspectProps {
       const parsedRow: unknown = typeof rawInstance === "string" ? JSON.parse(rawInstance, Base64EncodedString.reviver) : rawInstance;
@@ -3366,7 +3370,7 @@ export namespace IModelDb {
           return this._queryAspects(elementId, aspectClassFullName, excludedClassFullNames);
       }
       // If class specified is abstract, get the list of all classes derived from it
-      let classIdList = IModelDb.Elements.classMap.get(aspectClassFullName);
+      let classIdList = this[_aspectClassIdsCache].get(aspectClassFullName);
       if (classIdList === undefined) {
         const classIds: string[] = [];
         const sql = `select SourceECInstanceId from meta.ClassHasAllBaseClasses where TargetECInstanceId = (select ECInstanceId from meta.ECClassDef where Name=:className
@@ -3380,7 +3384,7 @@ export namespace IModelDb {
           .bindString("schemaName", fullClassName[0]));
         if (classIds.length > 0) {
           classIdList = classIds.join(",");
-          IModelDb.Elements.classMap.set(aspectClassFullName, classIdList);
+          this[_aspectClassIdsCache].set(aspectClassFullName, classIdList);
         }
       }
       if (classIdList === undefined) {

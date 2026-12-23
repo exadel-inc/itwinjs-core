@@ -4438,6 +4438,8 @@ export abstract class IModelDb extends IModel {
 export namespace IModelDb {
     // @preview
     export class Elements implements GuidMapper {
+        // @internal
+        readonly [_aspectClassIdsCache]: Map<string, string>;
         // @internal (undocumented)
         readonly [_cache]: ElementLRUCache;
         // @internal (undocumented)
