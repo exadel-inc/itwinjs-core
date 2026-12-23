@@ -10283,6 +10283,8 @@ export interface SubCategoryProps extends DefinitionElementProps {
     appearance?: SubCategoryAppearance.Props;
     // (undocumented)
     description?: string;
+    // @beta
+    rank?: Rank;
 }
 
 // @internal

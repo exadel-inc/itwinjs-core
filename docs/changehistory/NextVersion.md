@@ -20,6 +20,7 @@ publish: false
     - [Versioned settings for organizations, iTwins, and iModels](#versioned-settings-for-organizations-itwins-and-imodels)
   - [Common](#common)
     - [Multiple iModel settings container error](#multiple-imodel-settings-container-error)
+    - [Rank support for SubCategory](#rank-support-for-subcategory)
   - [API deprecations](#api-deprecations)
     - [Viewport-scoped feature overrides](#viewport-scoped-feature-overrides)
     - [Connection-aware element tools](#connection-aware-element-tools)
@@ -189,6 +190,10 @@ See [Workspaces and settings]($docs/learning/backend/Workspace.md#itwin-and-imod
 ### Multiple iModel settings container error
 
 Added `"multiple-imodel-settings-containers"` and optional `iModelId` to the `@beta` [ITwinSettingsError]($common). Settings discovery throws this error when an iModel has multiple settings containers in the same iTwin.
+
+### Rank support for SubCategory
+
+[BisCore:SubCategory]($docs/bis/domains/BisCore.ecschema.md) has a `Rank` property, like [Category]($backend) and [DefinitionSet]($backend). The new `@beta` [SubCategoryProps.rank]($common) property and [SubCategory.rank]($backend) member expose it with the same [Rank]($common) enum used by `CategoryProps.rank` and `DefinitionSetProps.rank`. A stored rank is read through [IModelDb.Elements.getElementProps]($backend) and returned by [SubCategory.toJSON]($backend). The native SubCategory handler in the current `@bentley/imodeljs-native` does not yet write `rank` on insert or update.
 
 ## API deprecations
 

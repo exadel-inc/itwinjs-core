@@ -612,6 +612,10 @@ export interface CategoryProps extends DefinitionElementProps {
 export interface SubCategoryProps extends DefinitionElementProps {
   appearance?: SubCategoryAppearance.Props;
   description?: string;
+  /** The rank of the SubCategory.
+   * @beta
+   */
+  rank?: Rank;
 }
 
 /** Parameters of a [UrlLink]($backend)

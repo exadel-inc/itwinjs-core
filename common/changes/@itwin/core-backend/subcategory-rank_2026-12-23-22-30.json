@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "Add Rank to SubCategoryProps and SubCategory.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend"
+}

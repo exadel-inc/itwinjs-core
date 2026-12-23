@@ -9,7 +9,7 @@ import {
   AxisAlignedBox3d, Code, CodeScopeSpec, ColorDef, DefinitionElementProps, DefinitionSetProps, ElementProps,
   GeometricElementProps, GeometryParams, GeometryStreamBuilder,
   ImageSourceFormat, IModel, IModelError, LightLocationProps, PhysicalElementProps,
-  Rank, SubCategoryAppearance, SubjectProps, TextureMapping,
+  Rank, SubCategoryAppearance, SubCategoryProps, SubjectProps, TextureMapping,
   TextureMapProps, TextureMapUnits, TypeDefinitionElementProps,
 } from "@itwin/core-common";
 import {
@@ -673,6 +673,26 @@ describe("iModel elements", () => {
       const inserted = iModelDb.elements.getElementProps<DefinitionSetProps>(containerId);
       assert.equal(inserted.rank, Rank.Application);
     });
+  });
+
+  it("should serialize and expose SubCategory.rank", () => {
+    const iModelDb = trackMutableIModel(StandaloneDb.createEmpty(IModelTestUtils.prepareOutputFile("IModel", "SubCategoryRank.bim"), { rootSubject: { name: "SubCategoryRank" } }));
+    const subCategoryId = withEditTxn(iModelDb, (txn) => {
+      const categoryId = SpatialCategory.insert(txn, IModel.dictionaryId, "RankCategory", new SubCategoryAppearance());
+      return SubCategory.insert(txn, categoryId, "RankSubCategory", new SubCategoryAppearance());
+    });
+
+    // Existing SubCategories have no rank.
+    const props = iModelDb.elements.getElementProps<SubCategoryProps>(subCategoryId);
+    assert.isUndefined(props.rank);
+    assert.isUndefined(iModelDb.elements.getElement<SubCategory>(subCategoryId).toJSON().rank);
+    assert.isUndefined(SubCategory.serialize(props, iModelDb).rank);
+
+    assert.equal(SubCategory.serialize({ ...props, rank: Rank.Domain }, iModelDb).rank, Rank.Domain);
+
+    const subCategory = iModelDb.constructEntity<SubCategory, SubCategoryProps>({ ...props, rank: Rank.User });
+    assert.equal(subCategory.rank, Rank.User);
+    assert.equal(subCategory.toJSON().rank, Rank.User);
   });
 
   it("should set EC properties of various types", async () => {
