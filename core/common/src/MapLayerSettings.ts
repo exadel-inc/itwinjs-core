@@ -635,11 +635,7 @@ export class BaseMapLayerSettings extends ImageMapLayerSettings {
   /** The provider from which this base layer was configured, if any. */
   public get provider(): BackgroundMapProvider | undefined { return this._provider; }
 
-  /** Create a base layer from its JSON representation.
-   * TODO: This, MapLayerSettings.fromJSON, and MapSubLayerSettings.fromJSON should never return undefined.
-   * That means they should not accept undefined for props and should define props such that it fully describes the
-   * layer - e.g., url and name must be defined.
-   */
+  /** Create a base layer from its JSON representation. */
   public static override fromJSON(props: BaseMapLayerProps): BaseMapLayerSettings {
     const settings = super.fromJSON(props);
     assert(settings instanceof BaseMapLayerSettings);
