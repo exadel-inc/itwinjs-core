@@ -1,6 +1,107 @@
-# Loading ECSchemas from XML Files
+# Loading ECSchemas with Schema Locaters
 
-To load [EC Schemas](https://www.itwinjs.org/reference/ecschema-metadata/metadata/schema) from XML files, you need to locate these files on the file system. The Bentley package [@itwin/ecschema-locaters](https://www.itwinjs.org/reference/ecschema-locaters) provides locater classes that implement [ISchemaLocater](https://www.itwinjs.org/reference/ecschema-metadata/context/ischemalocater) to locate schemas in a given [SchemaContext](https://www.itwinjs.org/reference/ecschema-metadata/context/schemacontext).
+An [EC Schema](https://www.itwinjs.org/reference/ecschema-metadata/metadata/schema) is always loaded into a [SchemaContext](https://www.itwinjs.org/reference/ecschema-metadata/context/schemacontext). The context caches loaded schemas and asks its registered locaters — implementations of [ISchemaLocater](https://www.itwinjs.org/reference/ecschema-metadata/context/ischemalocater) — for any schema it does not have yet. The Bentley package [@itwin/ecschema-locaters](https://www.itwinjs.org/reference/ecschema-locaters) provides locaters for XML and JSON files and for XML strings; [@itwin/ecschema-metadata](https://www.itwinjs.org/reference/ecschema-metadata) provides a JSON locater; and iModels expose a context whose locaters read the schemas stored in the iModel.
+
+## Why use a locater instead of Schema.fromJson
+
+`Schema.fromJson` deserializes exactly one schema. Almost every schema references other schemas (`BisCore`, `CoreCustomAttributes`, `Units`, ...), and while reading it the referenced schemas are requested from the `SchemaContext`. If the context cannot supply them, loading fails:
+
+```ts
+[[include:SchemaLocaters.fromJsonWithoutLocater]]
+```
+
+Without a locater you would have to find every referenced schema yourself, and every schema *they* reference, and load them all into the context in dependency order before loading your own schema. A locater does this for you: the context asks its locaters for each reference by name and version, and loads the references of those references in the same way. Adding a locater to the same example is enough to make it work:
+
+```ts
+[[include:SchemaLocaters.fromJsonWithLocater]]
+```
+
+Locaters also give you:
+
+- **Loading by name.** `context.getSchema(new SchemaKey("MySchema"))` finds the schema; you do not need to know which file or string it is in.
+- **Version matching.** A [SchemaMatchType](https://www.itwinjs.org/reference/ecschema-metadata/context/schemamatchtype) such as `Latest` or `LatestWriteCompatible` picks the right version when several are available.
+- **Precedence.** Locaters are searched in the order they were added (after the context's own cache), and a locater added with `addFallbackLocater` is always searched last. This lets your own schemas override standard ones.
+- **Loading on demand.** A schema is only read when it, or a schema that references it, is requested.
+
+## Choosing a locater
+
+| Locater | Package | Loads schemas from |
+|---------|---------|--------------------|
+| [SchemaXmlFileLocater](https://www.itwinjs.org/reference/ecschema-locaters/locaters/schemaxmlfilelocater) | `@itwin/ecschema-locaters` | `*.ecschema.xml` files on search paths |
+| [PublishedSchemaXmlFileLocater](https://www.itwinjs.org/reference/ecschema-locaters/locaters/publishedschemaxmlfilelocater) | `@itwin/ecschema-locaters` | The standard schemas shipped with `@itwin/core-backend` |
+| [SchemaJsonFileLocater](https://www.itwinjs.org/reference/ecschema-locaters/locaters/schemajsonfilelocater) | `@itwin/ecschema-locaters` | `*.ecschema.json` files on search paths |
+| [SchemaXmlStringLocater](https://www.itwinjs.org/reference/ecschema-locaters/locaters/schemaxmlstringlocater) | `@itwin/ecschema-locaters` | ECSchema XML held in strings |
+| [SchemaJsonLocater](https://www.itwinjs.org/reference/ecschema-metadata/context/schemajsonlocater) | `@itwin/ecschema-metadata` | A callback that returns the JSON props of a schema by name |
+| `IModelDb.schemaContext` | `@itwin/core-backend` | The schemas stored in an iModel, on the backend |
+| `IModelConnection.schemaContext` | `@itwin/core-frontend` | The schemas stored in an iModel, on the frontend over RPC |
+
+The file locaters read from the file system and are therefore only available in Node.js (backend) code. All examples below use a schema `SampleDomain` that references `BisCore`, and add a `PublishedSchemaXmlFileLocater` as a fallback so that `BisCore` and its own references can be found.
+
+## XML files: SchemaXmlFileLocater
+
+`SchemaXmlFileLocater` searches the directories added with `addSchemaSearchPath` or `addSchemaSearchPaths` for files named `<SchemaName>.ecschema.xml` or `<SchemaName>.<version>.ecschema.xml`. When several versions of a schema are found, the highest one that satisfies the `SchemaMatchType` is loaded.
+
+```ts
+[[include:SchemaLocaters.xmlFile]]
+```
+
+## JSON files: SchemaJsonFileLocater
+
+`SchemaJsonFileLocater` works like `SchemaXmlFileLocater` but reads `<SchemaName>.ecschema.json` files. The `name` and `version` properties of the JSON identify the schema.
+
+```ts
+[[include:SchemaLocaters.jsonFile]]
+```
+
+## XML strings: SchemaXmlStringLocater
+
+When schema XML is not stored in files, for example because it was downloaded or generated, add the strings to a `SchemaXmlStringLocater`. The schema name and version are read from the `<ECSchema>` tag of each string, so several schemas that reference each other can be added to one locater.
+
+```ts
+[[include:SchemaLocaters.xmlString]]
+```
+
+## JSON objects: SchemaJsonLocater
+
+`SchemaJsonLocater` takes a callback that receives a schema name and returns the schema's JSON props, or `undefined` when it does not know the schema. Use it for schemas held in memory or fetched from a service. If the callback throws, the locater treats the schema as not found.
+
+```ts
+[[include:SchemaLocaters.jsonProps]]
+```
+
+## Schemas in an iModel on the backend: IModelDb
+
+Each [IModelDb](https://www.itwinjs.org/reference/core-backend/imodels/imodeldb) has a `schemaContext` that is created on first use and already has locaters that read the schemas stored in that iModel. Use it to read the iModel's schemas. To load a schema that is not in the iModel but references schemas that are, create your own context and combine a locater for your schema with a `SchemaJsonLocater` that calls `IModelDb.getSchemaProps`:
+
+```ts
+[[include:SchemaLocaters.iModelDb]]
+```
+
+Resolving references from the iModel rather than from the standard schemas makes sure your schema is loaded against the versions the iModel actually contains.
+
+## Schemas in an iModel on the frontend: IModelConnection
+
+Each [IModelConnection](https://www.itwinjs.org/reference/core-frontend/imodelconnection/imodelconnection) also has a `schemaContext`, created on first use. It reads schemas from the backend over RPC with an [ECSchemaRpcLocater](https://www.itwinjs.org/reference/ecschema-rpcinterface-common/ecschemarpcinterface/ecschemarpclocater), so the application must register `ECSchemaRpcInterface` on both the frontend and the backend. That locater is added as a fallback, so any locater you add to the context is searched before it:
+
+```ts
+import { IModelConnection } from "@itwin/core-frontend";
+import { SchemaJsonLocater, SchemaKey, SchemaProps } from "@itwin/ecschema-metadata";
+
+async function loadSchemas(iModel: IModelConnection, localSchemas: Map<string, SchemaProps>) {
+  const context = iModel.schemaContext;
+
+  // Read a schema stored in the iModel. Its references are loaded from the iModel as well.
+  const bisCore = await context.getSchema(new SchemaKey("BisCore"));
+
+  // Schemas known to the frontend are found first; anything else is requested from the backend.
+  context.addLocater(new SchemaJsonLocater((name) => localSchemas.get(name)));
+  const mySchema = await context.getSchema(new SchemaKey("MySchema"));
+
+  return { bisCore, mySchema };
+}
+```
+
+Locaters on the frontend only support the asynchronous methods; `getSchemaSync` on the RPC locater throws. A `BlankConnection` has a `schemaContext`, but its RPC locater cannot reach an iModel and fails when called.
 
 ## Schemas included with core-backend
 
