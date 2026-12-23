@@ -40,13 +40,13 @@ An ECPrimitiveProperty models a property, with a limited set of [primitive value
 
 **minimumValue** The minimum valid value for this property. Supported for primitive types int, long, and double.
 
-**maxmimumValue** The maximum valid value for this property. Supported for primitive types int, long, and double.
+**maximumValue** The maximum valid value for this property. Supported for primitive types int, long, and double.
 
 **minimumLength** The minimum valid length. Supported for primitive types, string and binary.
 
-**maximumLength** The minimum valid length. Supported for primitive types, string and binary.
+**maximumLength** The maximum valid length. Supported for primitive types, string and binary.
 
-**extendedTypeName** The name of an extended type to associate with this property. See Extended Types section for more info. An extended type is a special, in memory handler for values with the extended type specified. The extended type may not change the storage of the value and the basic type will be used if the extended type cannot be found.
+**extendedTypeName** The name of an extended type to associate with this property. See [Extended Types](#extended-types) for more info.
 
 ### Primitive Property Example
 
@@ -65,6 +65,12 @@ An ECPrimitiveProperty models a property, with a limited set of [primitive value
 },
 ```
 
+### Extended Types
+
+An extended type is a special, in memory handler for values with the extended type specified. It is set with the `extendedTypeName` attribute of an [ECPrimitiveProperty](#ecprimitiveproperty) or an [ECPrimitiveArrayProperty](#ecprimitivearrayproperty). The extended type may not change the storage of the value and the basic type will be used if the extended type cannot be found.
+
+For example, a `binary` property with the `BeGuid` extended type is returned as a GUID string, and a `long` property with the `Id` extended type is returned as an Id64 string. See [ECSQL row format](../../learning/ECSQLRowFormat.md#property-value-types).
+
 ## ECPrimitiveArrayProperty
 
 A Primitive Array Property (`ECArrayProperty`) models an array of primitive values of the same type indexed by a 64 bit unsigned integer. The array may have a minimum and maximum number of entries specified and supports sparse indexes. Array properties may have any type that is valid for a primitive property.
@@ -75,7 +81,7 @@ A Primitive Array Property (`ECArrayProperty`) models an array of primitive valu
 
 **maxOccurs** Indicates the maximum number of elements in an ECArrayProperty. Use "unbounded" for arrays with no upper limit.
 
-**extendedTypeName** The name of an extended type to associate with this property. See Extended Types section for more info.
+**extendedTypeName** The name of an extended type to associate with this property. See [Extended Types](#extended-types) for more info.
 
 ### Primitive Array Property Example
 
