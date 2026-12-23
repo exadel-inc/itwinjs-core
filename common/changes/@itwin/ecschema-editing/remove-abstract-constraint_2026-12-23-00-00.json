@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/ecschema-editing",
+      "comment": "Add RelationshipClasses.removeAbstractConstraint to the editing API to remove the abstract constraint class from a relationship constraint.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/ecschema-editing",
+  "email": "noreply@users.noreply.github.com"
+}

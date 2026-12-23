@@ -92,7 +92,8 @@ export enum ECEditingStatus {
   AddSchemaReference,
   SetSchemaVersion,
   IncrementSchemaMinorVersion,
-  SetSchemaAlias
+  SetSchemaAlias,
+  RemoveAbstractConstraint,
 }
 
 /**
