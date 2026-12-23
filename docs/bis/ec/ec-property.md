@@ -10,7 +10,15 @@ All property types may have a single base property determined using the base cla
 
 **name** The name of the property in the class. Must be a valid [ECName](./ec-name.md) and unique within the class it exists in.
 
-**typeName** The data type of the property. The valid data types depend on the type of property.
+**typeName** The data type of the property. The valid data types depend on the type of property:
+
+| Property type | Allowed typeName values |
+| --- | --- |
+| [ECPrimitiveProperty](#ecprimitiveproperty), [ECPrimitiveArrayProperty](#ecprimitivearrayproperty) | One of the [primitive types](./primitive-types.md): `binary`, `boolean` (or `bool`), `dateTime`, `double`, `int`, `long`, `point2d`, `point3d`, `string`, `Bentley.Geometry.Common.IGeometry`; or the name of an [ECEnumeration](./ec-enumeration.md) |
+| [ECStructProperty](#ecstructproperty), [ECStructArrayProperty](#ecstructarrayproperty) | The name of an [ECStructClass](./ec-struct-class.md) |
+| [ECNavigationProperty](#ecnavigationproperty) | Not used. The type of the related instance is defined by `relationshipName` and `direction` |
+
+In XML, schema items from the same schema are referenced by name only and items from a referenced schema are prefixed with the schema alias (`alias:Name`). In JSON, schema items are always referenced by their full name (`SchemaName.Name`).
 
 **description** User facing description of the property. Localized and may be shown in the UI.
 
@@ -23,6 +31,20 @@ All property types may have a single base property determined using the base cla
 **kindOfQuantity** the name of the [Kind Of Quantity](./kindofquantity.md) to associate with this property. A property override without a kindOfQuantity uses the one of the property it overrides. An override cannot remove an inherited kindOfQuantity, and it can only replace it with one that has the same persistence unit.
 
 **category** the name of the [Property Category](./property-category.md) that classifies this property. A property override without a category uses the category of the property it overrides. An override cannot remove an inherited category.
+
+Some attributes are named differently in XML and JSON:
+
+| XML | JSON |
+| --- | --- |
+| `propertyName` | `name` |
+| `displayLabel` | `label` |
+| `readOnly` | `isReadOnly` |
+| `minimumValue` | `minValue` |
+| `maximumValue` | `maxValue` |
+| `minimumLength` | `minLength` |
+| `maximumLength` | `maxLength` |
+
+In JSON, the kind of property is given by the `type` attribute (`PrimitiveProperty`, `PrimitiveArrayProperty`, `StructProperty`, `StructArrayProperty` or `NavigationProperty`). In XML, it is given by the element name (`ECProperty`, `ECArrayProperty`, `ECStructProperty`, `ECStructArrayProperty` or `ECNavigationProperty`).
 
 ### Custom Attributes
 
@@ -40,18 +62,21 @@ An ECPrimitiveProperty models a property, with a limited set of [primitive value
 
 **minimumValue** The minimum valid value for this property. Supported for primitive types int, long, and double.
 
-**maxmimumValue** The maximum valid value for this property. Supported for primitive types int, long, and double.
+**maximumValue** The maximum valid value for this property. Supported for primitive types int, long, and double.
 
 **minimumLength** The minimum valid length. Supported for primitive types, string and binary.
 
-**maximumLength** The minimum valid length. Supported for primitive types, string and binary.
+**maximumLength** The maximum valid length. Supported for primitive types, string and binary.
 
 **extendedTypeName** The name of an extended type to associate with this property. See Extended Types section for more info. An extended type is a special, in memory handler for values with the extended type specified. The extended type may not change the storage of the value and the basic type will be used if the extended type cannot be found.
 
-### Primitive Property Example
+### Primitive Property Examples
+
+A double property using every common attribute and a value range:
 
 ```xml
-<ECProperty propertyName="OverallHeight" typeName="double" kindOfQuantity="AECU:LENGTH_SHORT"/>
+<ECProperty propertyName="OverallHeight" typeName="double" description="Overall Height of the Door" displayLabel="Overall Height"
+    readOnly="false" priority="100" kindOfQuantity="AECU:LENGTH_SHORT" category="DoorDimensions" minimumValue="0" maximumValue="10"/>
 ```
 
 ```json
@@ -60,9 +85,46 @@ An ECPrimitiveProperty models a property, with a limited set of [primitive value
   "type": "PrimitiveProperty",
   "description": "Overall Height of the Door",
   "label": "Overall Height",
+  "isReadOnly": false,
+  "priority": 100,
   "kindOfQuantity": "AecUnits.LENGTH_SHORT",
-  "typeName": "double"
-},
+  "category": "Doors.DoorDimensions",
+  "typeName": "double",
+  "minValue": 0,
+  "maxValue": 10
+}
+```
+
+A read-only string property with a length range and an extended type:
+
+```xml
+<ECProperty propertyName="SerialNumber" typeName="string" readOnly="true" extendedTypeName="SerialNumber" minimumLength="8" maximumLength="16"/>
+```
+
+```json
+{
+  "name": "SerialNumber",
+  "type": "PrimitiveProperty",
+  "isReadOnly": true,
+  "typeName": "string",
+  "extendedTypeName": "SerialNumber",
+  "minLength": 8,
+  "maxLength": 16
+}
+```
+
+A property whose typeName is an [ECEnumeration](./ec-enumeration.md):
+
+```xml
+<ECProperty propertyName="SwingDirection" typeName="DoorSwingDirection"/>
+```
+
+```json
+{
+  "name": "SwingDirection",
+  "type": "PrimitiveProperty",
+  "typeName": "Doors.DoorSwingDirection"
+}
 ```
 
 ## ECPrimitiveArrayProperty
@@ -73,14 +135,14 @@ A Primitive Array Property (`ECArrayProperty`) models an array of primitive valu
 
 **minOccurs** defaults to 0. Indicates the minimum number of elements in the array.
 
-**maxOccurs** Indicates the maximum number of elements in an ECArrayProperty. Use "unbounded" for arrays with no upper limit.
+**maxOccurs** Indicates the maximum number of elements in an ECArrayProperty. Use "unbounded" in XML for arrays with no upper limit; in JSON an unbounded array has a maxOccurs of 2147483647.
 
 **extendedTypeName** The name of an extended type to associate with this property. See Extended Types section for more info.
 
 ### Primitive Array Property Example
 
 ```xml
-<ECArrayProperty propertyName="PropertyNames" typeName="string" minOccurs="0" maxOccurs="unbounded"/>
+<ECArrayProperty propertyName="PropertyNames" typeName="string" extendedTypeName="PropertyName" minOccurs="0" maxOccurs="unbounded"/>
 ```
 
 ```json
@@ -88,6 +150,7 @@ A Primitive Array Property (`ECArrayProperty`) models an array of primitive valu
   "name": "PropertyNames",
   "type": "PrimitiveArrayProperty",
   "typeName": "string",
+  "extendedTypeName": "PropertyName",
   "minOccurs": 0,
   "maxOccurs": 2147483647
 }
@@ -97,10 +160,10 @@ A Primitive Array Property (`ECArrayProperty`) models an array of primitive valu
 
 A Struct Property (`ECStructProperty`) models a complex property whose value is an embedded instance of an [ECStructClass](./ec-struct-class), polymorphism is not supported. The typeName of the property has to be set to an [ECStructClass](./ec-struct-class.md).
 
-## Struct Property Example
+### Struct Property Example
 
 ```xml
-<ECStructProperty propertyName="AtPosition" typeName="DistanceExpression"/>
+<ECStructProperty propertyName="AtPosition" typeName="DistanceExpression" displayLabel="At-Position"/>
 ```
 
 ```json
@@ -109,7 +172,7 @@ A Struct Property (`ECStructProperty`) models a complex property whose value is 
   "type": "StructProperty",
   "label": "At-Position",
   "typeName": "LinearReferencing.DistanceExpression"
-},
+}
 ```
 
 See [EC Struct Class](./ec-struct-class.md) for struct class definition information.
@@ -122,12 +185,12 @@ A Struct Array Property (`ECStructArrayProperty`) models an array of values of e
 
 **minOccurs** defaults to 0. Indicates the minimum number of elements in the array.
 
-**maxOccurs** Indicates the maximum number of elements in an ECArrayProperty. Use "unbounded" for arrays with no upper limit.
+**maxOccurs** Indicates the maximum number of elements in an ECArrayProperty. Use "unbounded" in XML for arrays with no upper limit; in JSON an unbounded array has a maxOccurs of 2147483647.
 
 ### Struct Array Property Example
 
 ```xml
-<ECStructArrayProperty propertyName="Forces" typeName="LinearForce" displayLabel="Forces" description="Force values." />
+<ECStructArrayProperty propertyName="Forces" typeName="LinearForce" displayLabel="Forces" description="Force values." minOccurs="0" maxOccurs="unbounded"/>
 ```
 
 ```json
@@ -159,7 +222,7 @@ Addition rules apply to navigation properties:
 
 **relationshipName** The relationship this navigation property traverses to the get the related instance.
 
-**direction** The direction to traverse the referenced relationship
+**direction** The direction to traverse the referenced relationship. Allowed values are `forward` (from source to target) and `backward` (from target to source); the value is case-insensitive.
 
 ### Navigation Property Example
 
@@ -173,5 +236,5 @@ Addition rules apply to navigation properties:
   "type": "NavigationProperty",
   "relationshipName": "BisCore.ElementOwnsChildElements",
   "direction": "Backward"
-},
+}
 ```
