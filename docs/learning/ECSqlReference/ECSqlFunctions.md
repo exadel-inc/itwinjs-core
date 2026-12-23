@@ -148,6 +148,14 @@ When `GUID` is stored as a binary, it needs to be converted for comparison purpo
 SELECT * FROM [BisCore].[Element] WHERE FederationGuid = StrToGuid('407bfa18-944d-11ee-b9d1-0242ac120002')
 ```
 
+When the GUID is a parameter, bind it as a string and convert it with `StrToGuid`:
+
+```sql
+SELECT ECInstanceId FROM [BisCore].[Element] WHERE FederationGuid = StrToGuid(:federationGuid)
+```
+
+The query readers' [QueryBinder]($common) has no GUID binding, so use `bindString` for the parameter. The deprecated [ECSqlStatement]($backend) and the ECDb [ECSqlWriteStatement]($backend) can bind the GUID directly with `bindGuid`, in which case `StrToGuid` is not needed. See [querying elements by GUID](../backend/ECSQL-queries.md#look-up-element-by-federationguid) for code examples.
+
 ## GuidToStr( _binary-guid_ )
 
 When `GUID` is stored as a binary, it needs to be converted for comparison purpose.

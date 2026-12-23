@@ -3,8 +3,8 @@
 * See LICENSE.md in the project root for license terms and full copyright notice.
 *--------------------------------------------------------------------------------------------*/
 import { assert } from "chai";
-import { Id64Set, Id64String } from "@itwin/core-bentley";
-import { Element, IModelDb, PhysicalPartition, SnapshotDb, Subject } from "@itwin/core-backend";
+import { DbResult, GuidString, Id64Set, Id64String } from "@itwin/core-bentley";
+import { ECSqlStatement, Element, IModelDb, PhysicalPartition, SnapshotDb, Subject } from "@itwin/core-backend";
 import { QueryBinder } from "@itwin/core-common";
 import { IModelTestUtils } from "./IModelTestUtils";
 
@@ -61,6 +61,39 @@ describe("Useful ECSQL queries", () => {
       assert.equal(iModel.elements.getElement(eidStr).code.value, "Physical");
     }
     // __PUBLISH_EXTRACT_END__
+  });
+
+  it("should select by FederationGuid", async () => {
+    const expectedId = iModel.queryEntityIds({ from: Element.classFullName, where: "FederationGuid IS NOT NULL", limit: 1 }).values().next().value as Id64String;
+    const federationGuid = iModel.elements.getElement(expectedId).federationGuid as GuidString;
+    const elementIds: Id64String[] = [];
+    // __PUBLISH_EXTRACT_START__ ECSQL-backend-queries.select-element-by-federation-guid
+    // GUID properties such as FederationGuid are stored as binary values. To compare one
+    // with a GUID string, convert the string parameter with the StrToGuid() ECSQL function.
+    const reader = iModel.createQueryReader(
+      `SELECT ECInstanceId FROM ${Element.classFullName} WHERE FederationGuid=StrToGuid(:federationGuid)`,
+      new QueryBinder().bindString("federationGuid", federationGuid));
+    for await (const row of reader)
+      elementIds.push(row[0] as Id64String);
+    // __PUBLISH_EXTRACT_END__
+    assert.deepEqual(elementIds, [expectedId]);
+  });
+
+  it("should select by FederationGuid using bindGuid", () => {
+    const expectedId = iModel.queryEntityIds({ from: Element.classFullName, where: "FederationGuid IS NOT NULL", limit: 1 }).values().next().value as Id64String;
+    const federationGuid = iModel.elements.getElement(expectedId).federationGuid as GuidString;
+    const elementIds: Id64String[] = [];
+    // __PUBLISH_EXTRACT_START__ ECSQL-backend-queries.select-element-by-federation-guid-bindGuid
+    // The deprecated ECSqlStatement binds a GUID string to a GUID parameter with bindGuid,
+    // so no StrToGuid() conversion is needed in the ECSQL.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    iModel.withPreparedStatement(`SELECT ECInstanceId FROM ${Element.classFullName} WHERE FederationGuid=?`, (stmt: ECSqlStatement) => {
+      stmt.bindGuid(1, federationGuid);
+      while (stmt.step() === DbResult.BE_SQLITE_ROW)
+        elementIds.push(stmt.getValue(0).getId());
+    });
+    // __PUBLISH_EXTRACT_END__
+    assert.deepEqual(elementIds, [expectedId]);
   });
 
   it("should select all elements in a model", async () => {
