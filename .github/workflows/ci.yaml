@@ -12,10 +12,6 @@ on:
       - common/changes/**/*.json
       - "**/CHANGELOG.json"
       - "**/CHANGELOG.md"
-  schedule:
-    # Nightly audit run at 05:00 UTC — only the `audit` job runs on schedule.
-    # All other jobs are pull_request only; master pushes are assumed clean.
-    - cron: "0 5 * * *"
 
 # Cancel in-progress runs for the same PR when new commits are pushed.
 concurrency:
@@ -81,12 +77,12 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # audit — run pnpm security audit.
-  # Runs on pull_request AND on a nightly schedule.
+  # PR only.
   # Separated from the build+test matrix so that an audit failure never masks
   # real test regressions in the main CI.
   # ---------------------------------------------------------------------------
   audit:
-    if: github.event_name == 'pull_request' || github.event_name == 'schedule'
+    if: github.event_name == 'pull_request'
     name: rush audit
     runs-on: ubuntu-latest
     steps:

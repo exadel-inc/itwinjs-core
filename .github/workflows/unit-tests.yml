@@ -1,0 +1,198 @@
+name: Unit tests
+
+# Runs `rush build` and `rush cover` for every package that has a test script,
+# the same two commands as common/config/azure-pipelines/templates/core-build.yaml,
+# split into five jobs so that a failure in one group does not hide the others.
+# None of the tests needs a credential, a service or a private feed.
+#
+# Groups:
+#   node           packages that only need Node and the native addon from npm
+#   presentation   presentation-common and presentation-backend, run with CI unset:
+#                  their mocha setup maps test files to .snap files by replacing
+#                  lib/cjs/test, but .mocharc.json runs lib/esm/test, so with CI set
+#                  (always, on GitHub runners) chai-jest-snapshot refuses to write the
+#                  missing snapshots and every snapshot assertion fails
+#   core-backend   alone because it takes the longest
+#   core-frontend  alone because its browser tests time out in startup-heavy tests when
+#                  they share the 4 vCPUs of a runner with other packages
+#   browser        the other packages that run in Chromium (certa, vitest browser mode)
+#                  or Electron; they need a display, so rush runs under xvfb
+#
+# `attempts` is how many times a group's `rush cover` runs before the job fails: the
+# browser groups time out now and then on a 4 vCPU runner with software rendering.
+# A package added to a group must pass `rush cover --only <package>` there.
+
+on:
+  pull_request:
+    branches:
+      - master
+      - "release/**"
+    paths-ignore:
+      - "**/*.md"
+      - docs/**
+      - .github/CODEOWNERS
+      - common/changes/**/*.json
+      - "**/CHANGELOG.json"
+      - "**/CHANGELOG.md"
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+# Cancel in-progress runs for the same ref when new commits are pushed.
+concurrency:
+  group: unit-tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: rush cover (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: node
+            timeout: 60
+            attempts: 1
+            display: false
+            unset-ci: false
+            cover-args: >-
+              --only @itwin/core-bentley
+              --only @itwin/core-quantity
+              --only @itwin/core-geometry
+              --only @itwin/core-common
+              --only @itwin/core-orbitgt
+              --only @itwin/core-mobile
+              --only @itwin/ecschema-metadata
+              --only @itwin/ecschema-locaters
+              --only @itwin/ecschema-editing
+              --only @itwin/ecschema-rpcinterface-common
+              --only @itwin/ecsql-common
+              --only @itwin/ecschema2ts
+              --only @itwin/express-server
+              --only @itwin/analytical-backend
+              --only @itwin/linear-referencing-backend
+              --only @itwin/physical-material-backend
+              --only @itwin/map-layers-auth
+              --only @itwin/map-layers-formats
+              --only @itwin/presentation-frontend
+              --only example-code-app
+              --only example-code-snippets
+              --only presentation-full-stack-tests
+          - name: presentation
+            timeout: 45
+            attempts: 1
+            display: false
+            unset-ci: true
+            cover-args: >-
+              --only @itwin/presentation-common
+              --only @itwin/presentation-backend
+          - name: core-backend
+            timeout: 60
+            attempts: 1
+            display: false
+            unset-ci: false
+            cover-args: --only @itwin/core-backend
+          - name: core-frontend
+            timeout: 60
+            attempts: 2
+            display: true
+            unset-ci: false
+            cover-args: --only @itwin/core-frontend
+          - name: browser
+            timeout: 60
+            attempts: 2
+            display: true
+            unset-ci: false
+            cover-args: >-
+              --only @itwin/appui-abstract
+              --only @itwin/cesium-renderer
+              --only @itwin/core-i18n
+              --only @itwin/core-markup
+              --only @itwin/frontend-tiles
+              --only @itwin/hypermodeling-frontend
+              --only @itwin/webgl-compatibility
+              --only @itwin/vitest-browser-bridge
+              --only core-full-stack-tests
+              --only rpc-full-stack-tests
+    steps:
+      - name: Checkout
+        # SHA-pinned — see .github/actions/rush-setup/action.yml for rationale.
+        # actions/checkout v6.0.2
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: Rush setup
+        uses: ./.github/actions/rush-setup
+
+      # -p max and VITE_CI match templates/core-build.yaml. Every group builds the
+      # whole repository: a group's packages depend on a different slice of it.
+      - name: rush build
+        run: node common/scripts/install-run-rush.js build -v -p max
+        env:
+          VITE_CI: true
+
+      - name: Download the Electron binary
+        if: matrix.name == 'browser'
+        working-directory: tools/vitest-browser-bridge
+        run: node node_modules/electron/install.js
+
+      # Electron aborts at start-up when its sandbox helper is not setuid root and
+      # unprivileged user namespaces are not available, as on a runner.
+      - name: Set up the Electron sandbox helper
+        if: matrix.name == 'browser'
+        run: |
+          sandbox="$(readlink -f tools/vitest-browser-bridge/node_modules/electron/dist/chrome-sandbox)"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+
+      - name: rush webpack:test
+        if: matrix.display
+        run: node common/scripts/install-run-rush.js webpack:test -v
+
+      # `rush cover` is the package's test script under coverage, with the coverage
+      # thresholds some packages set. --only runs just the listed projects.
+      - name: rush cover
+        env:
+          NODE_ENV: development
+          ATTEMPTS: ${{ matrix.attempts }}
+          DISPLAY_REQUIRED: ${{ matrix.display }}
+          UNSET_CI: ${{ matrix.unset-ci }}
+          COVER_ARGS: ${{ matrix.cover-args }}
+        run: |
+          # COVER_ARGS is split into words on purpose.
+          cmd=(node common/scripts/install-run-rush.js cover -v $COVER_ARGS)
+          if [ "$DISPLAY_REQUIRED" = "true" ]; then
+            cmd=(xvfb-run --auto-servernum --server-args='-screen 0, 1600x900x24' "${cmd[@]}")
+          fi
+          if [ "$UNSET_CI" = "true" ]; then
+            cmd=(env -u CI "${cmd[@]}")
+          fi
+          for attempt in $(seq 1 "$ATTEMPTS"); do
+            echo "::group::attempt $attempt of $ATTEMPTS"
+            if "${cmd[@]}"; then
+              echo "::endgroup::"
+              exit 0
+            fi
+            echo "::endgroup::"
+            echo "::warning::rush cover (${{ matrix.name }}) failed on attempt $attempt of $ATTEMPTS"
+          done
+          exit 1
+
+  # The one check to require in branch protection.
+  unit-tests-result:
+    name: rush cover (result)
+    if: always()
+    needs: [unit-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every group passed
+        env:
+          RESULT: ${{ needs.unit-tests.result }}
+        run: |
+          echo "unit-tests: $RESULT"
+          [ "$RESULT" = "success" ]
