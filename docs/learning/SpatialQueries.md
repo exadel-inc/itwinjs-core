@@ -36,6 +36,8 @@ Often, a spatial query will combine a test on the spatial index with additional 
 SELECT rt.ECInstanceId FROM BisCore.SpatialIndex rt, BisCore.SpatialElement el WHERE (rt.ECInstanceId MATCH iModel_spatial_overlap_aabb(:bbox)) AND (el.ECInstanceId=rt.ECInstanceId) AND (el.Category = :categoryId)
 ```
 
+To ignore Z and test only the X and Y components of the ranges, such as when finding the elements inside a viewport that looks from the top, use [IModelDb.querySpatialOverlapXY]($backend). It returns the ids of the elements whose spatial index ranges overlap a [Range2d]($core-geometry) or [Range3d]($core-geometry) in X and Y.
+
 *Tip:* The OR operator should not be used in a WHERE clause that contains a spatial index MATCH.
 
 The [ECSQL built-in geometry functions](./GeometrySqlFuncs.md) are sometimes used along with spatial queries as additional WHERE criteria.

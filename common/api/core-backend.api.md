@@ -4362,6 +4362,8 @@ export abstract class IModelDb extends IModel {
     queryNextAvailableFileProperty(prop: FilePropertyProps): number;
     querySchemaVersion(schemaName: string): string | undefined;
     querySchemaVersionNumbers(schemaName: string): ECVersion | undefined;
+    // @beta
+    querySpatialOverlapXY(range: Range2d | Range3d): Id64Set;
     // @internal
     querySubCategories(categoryIds: Iterable<Id64String>): Promise<SubCategoryResultRow[]>;
     // @alpha

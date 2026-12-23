@@ -1255,6 +1255,19 @@ export abstract class IModelDb extends IModel {
     return result;
   }
 
+  /** Query the ids of the elements in the spatial index whose ranges overlap the specified range in X and Y, ignoring Z.
+   * This is the XY-only counterpart of the `iModel_spatial_overlap_aabb` spatial index MATCH function, useful for finding
+   * which elements lie within a viewport looking from the top.
+   * @param range The range to test. If a Range3d is supplied, its Z components are ignored.
+   * @returns the ids of the elements whose spatial index ranges overlap `range` in X and Y.
+   * @beta
+   */
+  public querySpatialOverlapXY(range: Range2d | Range3d): Id64Set {
+    const ecsql = "SELECT ECInstanceId FROM BisCore.SpatialIndex WHERE MinX<=? AND MaxX>=? AND MinY<=? AND MaxY>=?";
+    const params = QueryBinder.from([range.high.x, range.low.x, range.high.y, range.low.y]);
+    return this.withQueryReader(ecsql, (reader) => new Set(reader.toArray().map((row) => row[0] as Id64String)), params);
+  }
+
   /** Query for a set of entity ids, given an EntityQueryParams
    * @param params The query parameters. The `limit` and `offset` members should be used to page results.
    * @returns an Id64Set with results of query

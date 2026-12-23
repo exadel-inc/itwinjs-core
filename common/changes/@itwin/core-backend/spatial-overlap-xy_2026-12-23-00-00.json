@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "Add IModelDb.querySpatialOverlapXY to find elements whose spatial index ranges overlap a range in X and Y only.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend",
+  "email": "noreply@users.noreply.github.com"
+}
