@@ -16,7 +16,7 @@ import {
   RelatedElementProps, resolveNavProp, resolveNavPropId, SpatialViewDefinitionProps, ViewAttachmentProps, ViewDefinition2dProps, ViewDefinition3dProps, ViewDefinitionProps, ViewDetails,
   ViewDetails3d,
 } from "@itwin/core-common";
-import { DefinitionElement, GraphicalElement2d, SpatialLocationElement } from "./Element";
+import { DefinitionElement, GraphicalElement2d, OnElementPropsArg, SpatialLocationElement } from "./Element";
 import { EditTxn } from "./EditTxn";
 import { IModelDb } from "./IModelDb";
 import { DisplayStyle, DisplayStyle2d, DisplayStyle3d } from "./DisplayStyle";
@@ -835,6 +835,18 @@ export class ViewDefinition2d extends ViewDefinition {
     inst.extents = props.delta;
     inst.rotationAngle = props.angle;
     return inst;
+  }
+
+  /** Ensures a valid base model is specified, since the schema does not enforce it.
+   * @throws [[IModelError]] if the base model is missing or invalid.
+   * @beta
+   */
+  protected static override onInsert(arg: OnElementPropsArg): void {
+    super.onInsert(arg);
+    const props = arg.props as ViewDefinition2dProps;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    if (Id64.isInvalid(Id64.fromJSON(resolveNavPropId(props.baseModel, props.baseModelId))))
+      throw new IModelError(IModelStatus.BadArg, "ViewDefinition2d requires a valid baseModel");
   }
 
   protected override collectReferenceIds(referenceIds: EntityReferenceSet): void {
