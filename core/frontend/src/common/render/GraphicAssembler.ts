@@ -8,7 +8,7 @@
 
 import { assert, Id64String } from "@itwin/core-bentley";
 import {
-  AnyCurvePrimitive, Arc3d, Box, CurvePrimitive, IndexedPolyface, LineSegment3d, LineString3d, Loop, Path, Point2d, Point3d, Polyface, Range3d, SolidPrimitive, Transform,
+  AnyCurvePrimitive, Arc3d, Box, CurvePrimitive, IndexedPolyface, LineSegment3d, LineString3d, Loop, ParityRegion, Path, Point2d, Point3d, Polyface, Range3d, SolidPrimitive, Transform,
 } from "@itwin/core-geometry";
 import { AnalysisStyle, ColorDef, Feature, Frustum, Gradient, GraphicParams, LinePixels, Npc, RenderTexture } from "@itwin/core-common";
 import { _accumulator, _implementationProhibited } from "../internal/Symbols";
@@ -262,6 +262,13 @@ export abstract class GraphicAssembler {
     this[_accumulator].addLoop(loop, this.getMeshDisplayParams(), this.placement, false);
   }
 
+  /** Append a 3d planar region with holes to the builder.
+   * The region's [Loop]($core-geometry)s are combined using parity (even-odd) rules, so loops nested within the outer loop produce holes.
+   */
+  public addParityRegion(region: ParityRegion): void {
+    this[_accumulator].addLoop(region, this.getMeshDisplayParams(), this.placement, false);
+  }
+
   /** Append a [CurvePrimitive]($core-geometry) to the builder. */
   public addCurvePrimitive(curve: AnyCurvePrimitive): void {
     switch (curve.curvePrimitiveType) {
@@ -330,6 +337,9 @@ export abstract class GraphicAssembler {
         break;
       case "loop":
         this.addLoop(primitive.loop);
+        break;
+      case "parityRegion":
+        this.addParityRegion(primitive.region);
         break;
       case "polyface":
         this.addPolyface(primitive.polyface, true === primitive.filled);
