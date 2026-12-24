@@ -234,4 +234,24 @@ describe("RenderMemory", () => {
     expectBytesUsed(0, mesh);
     expectBytesUsed(0, graphic);
   });
+
+  it("does not allocate a color buffer for a point cloud with uniform color", () => {
+    const createPointCloud = (colors: Uint8Array | ColorDef) => {
+      const geom = IModelApp.renderSystem.createPointCloudGeometry({
+        positions: new Uint16Array([0, 0, 0, 1, 1, 1]),
+        qparams: QParams3d.fromRange(Range3d.createXYZXYZ(0, 0, 0, 1, 1, 1)),
+        colors,
+        features: new FeatureIndex(),
+        voxelSize: 0,
+        colorFormat: "rgb",
+      });
+
+      expect(geom).toBeDefined();
+      return geom!;
+    };
+
+    const numPositionBytes = 6 * 2;
+    expectBytesUsed(numPositionBytes + 6, createPointCloud(new Uint8Array([1, 2, 3, 4, 5, 6])));
+    expectBytesUsed(numPositionBytes, createPointCloud(ColorDef.from(255, 0, 51)));
+  });
 });

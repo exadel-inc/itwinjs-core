@@ -8,7 +8,7 @@
  */
 
 import { assert, dispose, expectDefined } from "@itwin/core-bentley";
-import { FeatureIndexType } from "@itwin/core-common";
+import { ColorDef, FeatureIndexType } from "@itwin/core-common";
 import { PointCloudArgs } from "../../../common/internal/render/PointCloudPrimitive";
 import { RenderMemory } from "../../../render/RenderMemory";
 import { AttributeMap } from "./AttributeMap";
@@ -35,6 +35,8 @@ export class PointCloudGeometry extends CachedGeometry implements RenderGeometry
 
   public readonly voxelSize: number;
   public readonly colorIsBgr: boolean;
+  /** If defined, the RGB color applied uniformly to every point (normalized to [0..1]), in which case no color buffer is allocated. */
+  public readonly uniformColor: Float32Array | undefined;
 
   public get isDisposed(): boolean { return this.buffers.isDisposed && this._vertices.isDisposed; }
   public override get asPointCloud(): PointCloudGeometry | undefined { return this; }
@@ -61,7 +63,10 @@ export class PointCloudGeometry extends CachedGeometry implements RenderGeometry
     this.voxelSize = pointCloud.voxelSize;
     this.colorIsBgr = "bgr" === pointCloud.colorFormat;
 
-    if (undefined !== pointCloud.colors) {
+    if (pointCloud.colors instanceof ColorDef) {
+      const { r, g, b } = pointCloud.colors.colors;
+      this.uniformColor = new Float32Array([r / 255, g / 255, b / 255]);
+    } else {
       this._colorHandle = BufferHandle.createArrayBuffer(pointCloud.colors);
       const attrColor = AttributeMap.findAttribute("a_color", TechniqueId.PointCloud, false);
       assert(undefined !== attrColor);

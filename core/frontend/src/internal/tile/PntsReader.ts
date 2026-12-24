@@ -8,7 +8,7 @@
 
 import { ByteStream, Id64String, Logger, utf8ToString } from "@itwin/core-bentley";
 import { Point3d, Range3d } from "@itwin/core-geometry";
-import { BatchType, Feature, FeatureTable, PackedFeatureTable, PntsHeader, QParams3d, QPoint3d, Quantization } from "@itwin/core-common";
+import { BatchType, ColorDef, Feature, FeatureTable, PackedFeatureTable, PntsHeader, QParams3d, QPoint3d, Quantization } from "@itwin/core-common";
 import { FrontendLoggerCategory } from "../../common/FrontendLoggerCategory";
 import { IModelConnection } from "../../IModelConnection";
 import { Mesh } from "../../common/internal/render/MeshPrimitives";
@@ -242,22 +242,10 @@ export async function readPointCloudTileContent(stream: ByteStream, iModel: IMod
     batchRange.high.minus(rtcCenter, batchRange.high);
   }
 
-  if (!props.colors) {
-    // ###TODO we really should support uniform color instead of allocating an RGB value per point...
-    props.colors = new Uint8Array(3 * featureValue.POINTS_LENGTH);
-    const rgba = featureValue.CONSTANT_RGBA;
-    if (rgba) {
-      // ###TODO support point cloud transparency.
-      for (let i = 0; i < featureValue.POINTS_LENGTH * 3; i += 3) {
-        props.colors[i] = rgba[0];
-        props.colors[i + 1] = rgba[1];
-        props.colors[i + 2] = rgba[2];
-      }
-    } else {
-      // Default to white.
-      props.colors.fill(0xff, 0, props.colors.length);
-    }
-  }
+  // If the points lack color, apply a single color to all of them as a uniform instead of allocating an RGB value per point.
+  // ###TODO support point cloud transparency.
+  const rgba = featureValue.CONSTANT_RGBA;
+  const colors = props.colors ?? (rgba ? ColorDef.from(rgba[0], rgba[1], rgba[2]) : ColorDef.white);
 
   const featureTable = new FeatureTable(1, modelId, BatchType.Primary);
   const features = new Mesh.Features(featureTable);
@@ -282,7 +270,7 @@ export async function readPointCloudTileContent(stream: ByteStream, iModel: IMod
   graphic = system.createPointCloud({
     positions: props.points,
     qparams: props.params,
-    colors: props.colors,
+    colors,
     features: features.toFeatureIndex(),
     voxelSize,
     colorFormat: "rgb",
