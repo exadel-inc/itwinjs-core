@@ -333,6 +333,35 @@ describe("Entities tests", () => {
     });
   });
 
+  it("try setting a base class that derives from the entity class, returns cyclic base class error", async () => {
+    const baseClassRes = await testEditor.entities.create(testKey, "testBaseClass", ECClassModifier.None);
+    const entityRes = await testEditor.entities.create(testKey, "testEntity", ECClassModifier.None, "testLabel", baseClassRes);
+    const derivedRes = await testEditor.entities.create(testKey, "testDerived", ECClassModifier.None, "testLabel", entityRes);
+
+    await expect(testEditor.entities.setBaseClass(entityRes, derivedRes)).to.be.eventually.rejected.then(function (error) {
+      expect(error).to.have.property("errorNumber", ECEditingStatus.SetBaseClass);
+      expect(error).to.have.nested.property("innerError.message", `Base class ${derivedRes.fullName} cannot derive from ${entityRes.fullName}, as this would create a cyclic inheritance.`);
+      expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.InvalidBaseClass);
+    });
+
+    await expect(testEditor.entities.setBaseClass(baseClassRes, baseClassRes)).to.be.eventually.rejected.then(function (error) {
+      expect(error).to.have.nested.property("innerError.message", `Base class ${baseClassRes.fullName} cannot derive from ${baseClassRes.fullName}, as this would create a cyclic inheritance.`);
+      expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.InvalidBaseClass);
+    });
+
+    const testEntity = await testEditor.schemaContext.getSchemaItem(entityRes, EntityClass);
+    expect((await testEntity?.baseClass)?.key).to.eql(baseClassRes);
+  });
+
+  it("try creating entity class with itself as base class, returns cyclic base class error", async () => {
+    const entityKey = new SchemaItemKey("testEntity", testKey);
+    await expect(testEditor.entities.create(testKey, "testEntity", ECClassModifier.None, "testLabel", entityKey)).to.be.eventually.rejected.then(function (error) {
+      expect(error).to.have.property("errorNumber", ECEditingStatus.CreateSchemaItemFailed);
+      expect(error).to.have.nested.property("innerError.message", `Base class ${entityKey.fullName} cannot derive from ${entityKey.fullName}, as this would create a cyclic inheritance.`);
+      expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.InvalidBaseClass);
+    });
+  });
+
   it("try creating entity class to unknown schema, throws error", async () => {
     const badKey = new SchemaKey("unknownSchema", new ECVersion(1,0,0));
     await expect(testEditor.entities.create(badKey, "testEntity", ECClassModifier.None, "testLabel")).to.be.eventually.rejected.then(function (error) {

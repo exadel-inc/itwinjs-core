@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/ecschema-editing",
+      "comment": "ECClasses create and setBaseClass now reject base classes that would create a cyclic inheritance.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/ecschema-editing",
+  "email": "colleague@exadel.com"
+}
