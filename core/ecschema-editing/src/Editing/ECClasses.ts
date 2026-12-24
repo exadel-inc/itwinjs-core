@@ -74,6 +74,10 @@ export class ECClasses extends SchemaItems{
   public readonly structProperties: StructProperties;
 
   public async createClass<T extends ECClass>(schemaKey: SchemaKey, type: SchemaItemType, create: CreateSchemaItem<T>, name: string, baseClassKey?: SchemaItemKey, ...args: any[]): Promise<T> {
+    const newClassKey = new SchemaItemKey(name, schemaKey);
+    if (baseClassKey !== undefined && baseClassKey.matches(newClassKey))
+      throw this.cyclicBaseClassError(newClassKey, baseClassKey);
+
     const newClass = await this.createSchemaItem(schemaKey, type, create, name, ...args);
 
     if (baseClassKey !== undefined) {
@@ -303,10 +307,17 @@ export class ECClasses extends SchemaItems{
       if (classItem.baseClass !== undefined && !await baseClassItem.is(await classItem.baseClass))
         throw new SchemaEditingError(ECEditingStatus.InvalidBaseClass, new ClassId(this.schemaItemType, baseClassKey), undefined, undefined, `Base class ${baseClassKey.fullName} must derive from ${(await classItem.baseClass).fullName}.`);
 
+      if (await baseClassItem.is(classItem))
+        throw this.cyclicBaseClassError(itemKey, baseClassKey);
+
       await (classItem as MutableClass).setBaseClass(new DelayedPromiseWithProps<SchemaItemKey, ECClass>(baseClassKey, async () => baseClassItem));
     } catch(e: any) {
       throw new SchemaEditingError(ECEditingStatus.SetBaseClass, new ClassId(this.schemaItemType, itemKey), e);
     }
+  }
+
+  private cyclicBaseClassError(classKey: SchemaItemKey, baseClassKey: SchemaItemKey): SchemaEditingError {
+    return new SchemaEditingError(ECEditingStatus.InvalidBaseClass, new ClassId(this.schemaItemType, baseClassKey), undefined, undefined, `Base class ${baseClassKey.fullName} cannot derive from ${classKey.fullName}, as this would create a cyclic inheritance.`);
   }
 
   private async getClass(classKey: SchemaItemKey): Promise<MutableClass> {
