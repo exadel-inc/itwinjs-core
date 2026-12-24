@@ -7,7 +7,7 @@ import { assert, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { SchemaContext } from "../../Context";
 import { ECClassModifier, PrimitiveType, PropertyType, SchemaItemType, StrengthType } from "../../ECObjects";
 import { ECSchemaError } from "../../Exception";
-import { ECClass, StructClass } from "../../Metadata/Class";
+import { ECClass, MutableClass, StructClass } from "../../Metadata/Class";
 import { EntityClass } from "../../Metadata/EntityClass";
 import { Mixin } from "../../Metadata/Mixin";
 import { MutableSchema, Schema } from "../../Metadata/Schema";
@@ -390,6 +390,112 @@ describe("Schema", () => {
 
       await (testSchema as MutableSchema).deleteSchemaItem("TestUnitSystem");
       expect(await testSchema.getItem("TestUnitSystem")).toBeUndefined();
+    });
+
+    describe("referenced SchemaItems", () => {
+      const referencesSchemaJson = {
+        $schema: ECSchemaNamespaceUris.SCHEMAURL3_2_JSON,
+        name: "TestSchema",
+        version: "1.0.0",
+        alias: "ts",
+        customAttributes: [{ className: "TestSchema.SchemaCA" }],
+        items: {
+          SchemaCA: { schemaItemType: "CustomAttributeClass", appliesTo: "Schema" },
+          ClassCA: { schemaItemType: "CustomAttributeClass", appliesTo: "Any" },
+          PropertyCA: { schemaItemType: "CustomAttributeClass", appliesTo: "Any" },
+          ConstraintCA: { schemaItemType: "CustomAttributeClass", appliesTo: "Any" },
+          TestEnumeration: { schemaItemType: "Enumeration", type: "int", enumerators: [{ name: "One", value: 1 }] },
+          TestCategory: { schemaItemType: "PropertyCategory", priority: 1 },
+          TestStruct: { schemaItemType: "StructClass" },
+          TestPhenomenon: { schemaItemType: "Phenomenon", definition: "LENGTH(1)" },
+          TestUnitSystem: { schemaItemType: "UnitSystem" },
+          TestUnit: { schemaItemType: "Unit", phenomenon: "TestSchema.TestPhenomenon", unitSystem: "TestSchema.TestUnitSystem", definition: "M" },
+          TestInvertedUnit: { schemaItemType: "InvertedUnit", invertsUnit: "TestSchema.InvertedBaseUnit", unitSystem: "TestSchema.TestUnitSystem" },
+          InvertedBaseUnit: { schemaItemType: "Unit", phenomenon: "TestSchema.TestPhenomenon", unitSystem: "TestSchema.TestUnitSystem", definition: "M" },
+          ConstantPhenomenon: { schemaItemType: "Phenomenon", definition: "NUMBER" },
+          TestConstant: { schemaItemType: "Constant", phenomenon: "TestSchema.ConstantPhenomenon", definition: "ONE" },
+          FormatUnit: { schemaItemType: "Unit", phenomenon: "TestSchema.TestPhenomenon", unitSystem: "TestSchema.TestUnitSystem", definition: "M" },
+          TestFormat: { schemaItemType: "Format", type: "Fractional", precision: 4, composite: { units: [{ name: "TestSchema.FormatUnit" }] } },
+          OverrideFormat: { schemaItemType: "Format", type: "Decimal" },
+          OverrideUnit: { schemaItemType: "Unit", phenomenon: "TestSchema.TestPhenomenon", unitSystem: "TestSchema.TestUnitSystem", definition: "M" },
+          TestKoQ: { schemaItemType: "KindOfQuantity", relativeError: 0.1, persistenceUnit: "TestSchema.TestUnit", presentationUnits: ["TestSchema.TestFormat", "TestSchema.OverrideFormat[TestSchema.OverrideUnit]"] },
+          InvertedKoQ: { schemaItemType: "KindOfQuantity", relativeError: 0.1, persistenceUnit: "TestSchema.TestInvertedUnit" },
+          BaseEntity: { schemaItemType: "EntityClass" },
+          TestMixin: { schemaItemType: "Mixin", appliesTo: "TestSchema.AppliesToEntity" },
+          AppliesToEntity: { schemaItemType: "EntityClass" },
+          SourceEntity: {
+            schemaItemType: "EntityClass",
+            baseClass: "TestSchema.BaseEntity",
+            mixins: ["TestSchema.TestMixin"],
+            customAttributes: [{ className: "TestSchema.ClassCA" }],
+            properties: [
+              { name: "EnumProp", type: "PrimitiveProperty", typeName: "TestSchema.TestEnumeration", category: "TestSchema.TestCategory", customAttributes: [{ className: "TestSchema.PropertyCA" }] },
+              { name: "StructProp", type: "StructProperty", typeName: "TestSchema.TestStruct" },
+              { name: "KoQProp", type: "PrimitiveProperty", typeName: "double", kindOfQuantity: "TestSchema.TestKoQ" },
+              { name: "NavProp", type: "NavigationProperty", relationshipName: "TestSchema.NavRelationship", direction: "Forward" },
+            ],
+          },
+          AbstractTarget: { schemaItemType: "EntityClass" },
+          TargetEntity: { schemaItemType: "EntityClass", baseClass: "TestSchema.AbstractTarget" },
+          NavRelationship: {
+            schemaItemType: "RelationshipClass",
+            strength: "Referencing",
+            strengthDirection: "Forward",
+            source: { multiplicity: "(0..*)", roleLabel: "refers to", polymorphic: true, constraintClasses: ["TestSchema.SourceEntity"] },
+            target: { multiplicity: "(0..1)", roleLabel: "is referenced by", polymorphic: true, abstractConstraint: "TestSchema.AbstractTarget", constraintClasses: ["TestSchema.TargetEntity"], customAttributes: [{ className: "TestSchema.ConstraintCA" }] },
+          },
+          UnreferencedEntity: { schemaItemType: "EntityClass" },
+        },
+      };
+
+      const referencedItems = [
+        "SchemaCA", "ClassCA", "PropertyCA", "ConstraintCA", "TestEnumeration", "TestCategory", "TestStruct", "TestPhenomenon",
+        "TestUnitSystem", "TestUnit", "TestInvertedUnit", "InvertedBaseUnit", "ConstantPhenomenon", "FormatUnit", "TestFormat",
+        "OverrideFormat", "OverrideUnit", "TestKoQ", "BaseEntity", "TestMixin", "AppliesToEntity", "SourceEntity", "AbstractTarget",
+        "TargetEntity", "NavRelationship",
+      ];
+
+      it.each(referencedItems)("should throw when deleting referenced SchemaItem %s", async (itemName) => {
+        const testSchema = Schema.fromJsonSync(referencesSchemaJson, new SchemaContext()) as MutableSchema;
+        expectToThrow(() => testSchema.deleteSchemaItemSync(itemName), ECSchemaError, `The SchemaItem TestSchema.${itemName} cannot be deleted`);
+        await expectAsyncToThrow(async () => testSchema.deleteSchemaItem(itemName), ECSchemaError, `The SchemaItem TestSchema.${itemName} cannot be deleted`);
+        expect(testSchema.getItemSync(itemName)).toBeDefined();
+      });
+
+      it("should throw when deleting referenced classes", async () => {
+        const testSchema = Schema.fromJsonSync(referencesSchemaJson, new SchemaContext()) as MutableSchema;
+        expectToThrow(() => testSchema.deleteClassSync("BaseEntity"), ECSchemaError, "it is referenced by TestSchema.SourceEntity");
+        await expectAsyncToThrow(async () => testSchema.deleteClass("BaseEntity"), ECSchemaError, "it is referenced by TestSchema.SourceEntity");
+        expect(testSchema.getItemSync("BaseEntity")).toBeDefined();
+      });
+
+      it("should delete SchemaItems that are not or no longer referenced", async () => {
+        const testSchema = Schema.fromJsonSync(referencesSchemaJson, new SchemaContext()) as MutableSchema;
+        await testSchema.deleteClass("UnreferencedEntity");
+        expect(testSchema.getItemSync("UnreferencedEntity")).toBeUndefined();
+
+        const sourceEntity = testSchema.getItemSync("SourceEntity", EntityClass) as ECClass as MutableClass;
+        sourceEntity.deletePropertySync("StructProp");
+        testSchema.deleteSchemaItemSync("TestStruct");
+        expect(testSchema.getItemSync("TestStruct")).toBeUndefined();
+      });
+
+      it("should throw when the SchemaItem is referenced from another schema", async () => {
+        const context = new SchemaContext();
+        const testSchema = Schema.fromJsonSync({ ...referencesSchemaJson, customAttributes: undefined }, context) as MutableSchema;
+        Schema.fromJsonSync({
+          $schema: ECSchemaNamespaceUris.SCHEMAURL3_2_JSON,
+          name: "ReferencingSchema",
+          version: "1.0.0",
+          alias: "rs",
+          references: [{ name: "TestSchema", version: "1.0.0" }],
+          items: { DerivedEntity: { schemaItemType: "EntityClass", baseClass: "TestSchema.UnreferencedEntity" } },
+        }, context);
+
+        expectToThrow(() => testSchema.deleteClassSync("UnreferencedEntity"), ECSchemaError, "it is referenced by ReferencingSchema.DerivedEntity");
+        testSchema.deleteSchemaItemSync("SchemaCA");
+        expect(testSchema.getItemSync("SchemaCA")).toBeUndefined();
+      });
     });
   });
 
