@@ -299,6 +299,7 @@ public;interface;GraphicLineString
 public;interface;GraphicLineString2d
 public;type;GraphicList
 public;interface;GraphicLoop
+public;interface;GraphicParityRegion
 public;interface;GraphicPath
 public;interface;GraphicPointString
 public;interface;GraphicPointString2d

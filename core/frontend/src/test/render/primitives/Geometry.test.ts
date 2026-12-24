@@ -4,7 +4,7 @@
 *--------------------------------------------------------------------------------------------*/
 
 import { describe, expect, it } from "vitest";
-import { IndexedPolyface, LineString3d, Loop, Path, Point3d, Range3d, Transform } from "@itwin/core-geometry";
+import { IndexedPolyface, LineString3d, Loop, ParityRegion, Path, Point3d, PolyfaceQuery, Range3d, Transform } from "@itwin/core-geometry";
 import { ColorDef, GraphicParams } from "@itwin/core-common";
 import { DisplayParams } from "../../../common/internal/render/DisplayParams";
 import { Geometry } from "../../../common/internal/render/GeometryPrimitives";
@@ -90,6 +90,30 @@ describe("GeometryPrimitives tests", () => {
     } while (visitor.moveToNextFacet());
     expect(numFacets).to.be.lessThan(4);
     */
+  });
+
+  it("should produce PrimitiveLoopGeometry with strokes and polyface for a ParityRegion with a hole", () => {
+    const outer = Loop.createPolygon([new Point3d(0, 0, 0), new Point3d(3, 0, 0), new Point3d(3, 3, 0), new Point3d(0, 3, 0)]);
+    const hole = Loop.createPolygon([new Point3d(1, 1, 0), new Point3d(2, 1, 0), new Point3d(2, 2, 0), new Point3d(1, 2, 0)]);
+    const region = ParityRegion.create(outer, hole);
+    const range = region.range();
+
+    const gfParams = new GraphicParams();
+    gfParams.lineColor = ColorDef.white;
+    gfParams.fillColor = ColorDef.black; // forces region outline flag
+    const displayParams = DisplayParams.createForMesh(gfParams, false);
+
+    const geom = Geometry.createFromLoop(region, Transform.createIdentity(), range, displayParams, false, undefined);
+
+    const strokes = geom.getStrokes(0.0)!;
+    expect(strokes.length).toEqual(1);
+    expect(strokes[0].strokes.length).toEqual(2);
+
+    const polyfaces = geom.getPolyfaces(0)!;
+    expect(polyfaces.length).toEqual(1);
+    const pf = polyfaces[0].indexedPolyface;
+    expect(pf.pointCount).toEqual(8);
+    expect(PolyfaceQuery.sumFacetAreas(pf)).toBeCloseTo(8);
   });
 
   it("should produce PrimitivePathGeometry with strokes and no polyfaces", () => {
