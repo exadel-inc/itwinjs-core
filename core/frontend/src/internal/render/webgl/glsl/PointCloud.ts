@@ -19,8 +19,11 @@ import { addThematicDisplay } from "./Thematic";
 import { addTexture } from "./Surface";
 import { assignFragColor } from "./Fragment";
 
-// Revert components if color format is BGR instead of RGB.
+// Use the uniform color if one is supplied; otherwise revert components if color format is BGR instead of RGB.
 const computeColor = `
+  if (u_pointCloudColor.a == 1.0)
+    return vec4(u_pointCloudColor.rgb, 1.0);
+
   return u_pointCloud.y == 1.0 ? vec4(a_color.b, a_color.g, a_color.r, 1.0) : vec4(a_color, 1.0);
 `;
 
@@ -89,6 +92,7 @@ function createBuilder(): ProgramBuilder {
 }
 
 const scratchPointCloud = new Float32Array([0, 0]);
+const scratchPointCloudColor = new Float32Array([0, 0, 0, 0]);
 
 /** @internal */
 export function createPointCloudBuilder(classified: IsClassified, featureMode: FeatureMode, thematic: IsThematic): ProgramBuilder {
@@ -96,6 +100,21 @@ export function createPointCloudBuilder(classified: IsClassified, featureMode: F
 
   builder.addVarying("v_color", VariableType.Vec4);
   builder.vert.set(VertexShaderComponent.ComputeBaseColor, computeColor);
+  // xyz = uniform RGB color; w = 1 if the uniform color is to be used instead of the per-vertex color attribute.
+  builder.vert.addUniform("u_pointCloudColor", VariableType.Vec4, (prog) => {
+    prog.addGraphicUniform("u_pointCloudColor", (uniform, params) => {
+      assert(params.geometry.asPointCloud !== undefined);
+      const color = params.geometry.asPointCloud.uniformColor;
+      if (color) {
+        scratchPointCloudColor.set(color);
+        scratchPointCloudColor[3] = 1;
+      } else {
+        scratchPointCloudColor.fill(0);
+      }
+
+      uniform.setUniform4fv(scratchPointCloudColor);
+    });
+  });
 
   builder.frag.set(FragmentShaderComponent.ComputeBaseColor, computeBaseColor);
   if (classified) {

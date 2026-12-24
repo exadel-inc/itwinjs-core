@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-frontend",
+      "comment": "Point clouds lacking per-point color now use a uniform color instead of allocating a color for every point.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-frontend"
+}
