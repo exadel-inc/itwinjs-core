@@ -9,7 +9,6 @@
 import * as Rules from "../Validation/ECRules";
 import { CustomAttribute, ECSchemaError, ECSchemaStatus, isSupportedSchemaItemType, Schema, SchemaContext, SchemaItem, SchemaItemKey, SchemaItemType, SchemaKey, SchemaMatchType, SupportedSchemaItemType } from "@itwin/ecschema-metadata";
 import { MutableSchema } from "./Mutable/MutableSchema";
-import { assert } from "@itwin/core-bentley";
 import { Constants } from "./Constants";
 import { CustomAttributes } from "./CustomAttributes";
 import { Entities } from "./Entities";
@@ -110,7 +109,7 @@ export class SchemaContextEditor {
       }
 
       if (diagnostics.length > 0) {
-        this.removeReference(schema, refSchema);
+        schema.references.splice(schema.references.indexOf(refSchema), 1);
         throw new SchemaEditingError(ECEditingStatus.RuleViolation, new SchemaId(schemaKey), undefined, diagnostics);
       }
 
@@ -138,7 +137,7 @@ export class SchemaContextEditor {
       }
 
       if (diagnostics.length > 0) {
-        this.removeCustomAttribute(schema, customAttribute);
+        (schema.customAttributes as Map<string, CustomAttribute>).delete(customAttribute.className);
         throw new SchemaEditingError(ECEditingStatus.RuleViolation, new CustomAttributeId(customAttribute.className, schema), undefined, diagnostics);
       }
     } catch (e: any) {
@@ -216,17 +215,43 @@ export class SchemaContextEditor {
     return schemaItem as InstanceType<T>;
   }
 
-  private removeReference(schema: Schema, refSchema: Schema) {
-    const index: number = schema.references.indexOf(refSchema);
-    if (index !== -1) {
-      schema.references.splice(index, 1);
+  /**
+   * Removes a referenced schema from the schema identified by the given SchemaKey.
+   * The reference cannot be removed while the schema still uses items from the referenced schema.
+   * @param schemaKey The SchemaKey identifying the schema.
+   * @param refSchemaName The name of the referenced schema to remove.
+   */
+  public async removeReference(schemaKey: SchemaKey, refSchemaName: string): Promise<void> {
+    try {
+      const schema = await this.lookupSchema(schemaKey);
+      const refSchema = schema.getReferenceSync(refSchemaName);
+      if (refSchema === undefined)
+        throw new SchemaEditingError(ECEditingStatus.SchemaReferenceNotFound, new SchemaId(schemaKey), undefined, undefined, `Schema ${schema.name} does not reference schema ${refSchemaName}.`);
+
+      const { $schema: _uri, references: _refs, ...schemaJson } = schema.toJSON();
+      if (new RegExp(`\\b${refSchema.name}\\.`, "i").test(JSON.stringify(schemaJson)))
+        throw new SchemaEditingError(ECEditingStatus.SchemaReferenceInUse, new SchemaId(schemaKey), undefined, undefined, `Schema ${schema.name} still uses items from referenced schema ${refSchema.name}.`);
+
+      schema.references.splice(schema.references.indexOf(refSchema), 1);
+    } catch (e: any) {
+      throw new SchemaEditingError(ECEditingStatus.RemoveSchemaReference, new SchemaId(schemaKey), e);
     }
   }
 
-  private removeCustomAttribute(schema: Schema, customAttribute: CustomAttribute) {
-    assert(schema.customAttributes !== undefined);
-    const map = schema.customAttributes as Map<string, CustomAttribute>;
-    map.delete(customAttribute.className);
+  /**
+   * Removes a CustomAttribute instance from the schema identified by the given SchemaKey.
+   * @param schemaKey The SchemaKey identifying the schema.
+   * @param customAttributeName The class name of the CustomAttribute instance to remove, as it was added to the schema.
+   */
+  public async removeCustomAttribute(schemaKey: SchemaKey, customAttributeName: string): Promise<void> {
+    try {
+      const schema = await this.lookupSchema(schemaKey);
+      const customAttributes = schema.customAttributes as Map<string, CustomAttribute> | undefined;
+      if (!customAttributes?.delete(customAttributeName))
+        throw new SchemaEditingError(ECEditingStatus.CustomAttributeNotFound, new CustomAttributeId(customAttributeName, schema), undefined, undefined, `CustomAttribute ${customAttributeName} could not be found on schema ${schema.name}.`);
+    } catch (e: any) {
+      throw new SchemaEditingError(ECEditingStatus.RemoveCustomAttribute, new SchemaId(schemaKey), e);
+    }
   }
 
   private async lookupSchema(schemaKey: SchemaKey, matchType: SchemaMatchType = SchemaMatchType.Latest): Promise<MutableSchema> {

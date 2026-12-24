@@ -853,6 +853,8 @@ export enum ECEditingStatus {
     // (undocumented)
     CreateStructPropertyFromProps = 196678,
     // (undocumented)
+    CustomAttributeNotFound = 196692,
+    // (undocumented)
     DeleteClass = 196682,
     // (undocumented)
     DeleteProperty = 196681,
@@ -883,6 +885,10 @@ export enum ECEditingStatus {
     // (undocumented)
     RemoveConstraintClass = 196638,
     // (undocumented)
+    RemoveCustomAttribute = 196689,
+    // (undocumented)
+    RemoveSchemaReference = 196688,
+    // (undocumented)
     RuleViolation = 196609,
     // (undocumented)
     SchemaAliasAlreadyExists = 196628,
@@ -896,6 +902,10 @@ export enum ECEditingStatus {
     SchemaItemNotFoundInContext = 196612,
     // (undocumented)
     SchemaNotFound = 196610,
+    // (undocumented)
+    SchemaReferenceInUse = 196691,
+    // (undocumented)
+    SchemaReferenceNotFound = 196690,
     // (undocumented)
     SetAbstractConstraint = 196639,
     // (undocumented)
@@ -2143,6 +2153,8 @@ export class SchemaContextEditor {
     readonly propertyCategories: PropertyCategories;
     // (undocumented)
     readonly relationships: RelationshipClasses;
+    removeCustomAttribute(schemaKey: SchemaKey, customAttributeName: string): Promise<void>;
+    removeReference(schemaKey: SchemaKey, refSchemaName: string): Promise<void>;
     get schemaContext(): SchemaContext;
     setAlias(schemaKey: SchemaKey, alias: string): Promise<void>;
     setDescription(schemaKey: SchemaKey, description: string): Promise<void>;

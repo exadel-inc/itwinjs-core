@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/ecschema-editing",
+      "comment": "Make SchemaContextEditor.removeReference and removeCustomAttribute public, with validation.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/ecschema-editing",
+  "email": "noreply@anthropic.com"
+}

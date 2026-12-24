@@ -92,7 +92,13 @@ export enum ECEditingStatus {
   AddSchemaReference,
   SetSchemaVersion,
   IncrementSchemaMinorVersion,
-  SetSchemaAlias
+  SetSchemaAlias,
+  RemoveSchemaReference,
+  RemoveCustomAttribute,
+  // Inner Errors (appended to keep existing values stable)
+  SchemaReferenceNotFound,
+  SchemaReferenceInUse,
+  CustomAttributeNotFound,
 }
 
 /**

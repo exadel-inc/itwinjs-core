@@ -230,6 +230,89 @@ describe("Editor tests", () => {
       });
     });
 
+    describe("removeReference Tests", () => {
+      const refSchemaJson = {
+        $schema: "https://dev.bentley.com/json_schemas/ec/32/ecschema",
+        name: "RefSchema",
+        version: "1.0.0",
+        alias: "rs",
+        items: {
+          RefEntity: { schemaItemType: "EntityClass" },
+        },
+      };
+
+      async function loadTestSchema(items?: object) {
+        context = new SchemaContext();
+        await Schema.fromJson(refSchemaJson, context);
+        testSchema = await Schema.fromJson({
+          $schema: "https://dev.bentley.com/json_schemas/ec/32/ecschema",
+          name: "TestSchema",
+          version: "1.0.0",
+          alias: "ts",
+          references: [{ name: "RefSchema", version: "1.0.0" }],
+          items,
+        }, context);
+        testEditor = new SchemaContextEditor(context);
+        testKey = testSchema.schemaKey;
+      }
+
+      it("Unused schema reference, reference removed successfully.", async () => {
+        await loadTestSchema();
+        await testEditor.removeReference(testKey, "RefSchema");
+        expect(testSchema.getReferenceSync("RefSchema")).to.be.undefined;
+      });
+
+      it("Schema reference not found, throws error.", async () => {
+        await loadTestSchema();
+        await expect(testEditor.removeReference(testKey, "MissingSchema")).to.be.eventually.rejected.then(function (error) {
+          expect(error).to.have.property("errorNumber", ECEditingStatus.RemoveSchemaReference);
+          expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.SchemaReferenceNotFound);
+          expect(error).to.have.nested.property("innerError.message", "Schema TestSchema does not reference schema MissingSchema.");
+        });
+      });
+
+      it("Schema reference still in use, throws error and keeps reference.", async () => {
+        await loadTestSchema({ TestEntity: { schemaItemType: "EntityClass", baseClass: "RefSchema.RefEntity" } });
+        await expect(testEditor.removeReference(testKey, "RefSchema")).to.be.eventually.rejected.then(function (error) {
+          expect(error).to.have.property("errorNumber", ECEditingStatus.RemoveSchemaReference);
+          expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.SchemaReferenceInUse);
+          expect(error).to.have.nested.property("innerError.message", "Schema TestSchema still uses items from referenced schema RefSchema.");
+        });
+        expect(testSchema.getReferenceSync("RefSchema")).to.not.be.undefined;
+      });
+    });
+
+    describe("removeCustomAttribute Tests", () => {
+      beforeEach(async () => {
+        context = new SchemaContext();
+        testSchema = await Schema.fromJson({
+          $schema: "https://dev.bentley.com/json_schemas/ec/32/ecschema",
+          name: "TestSchema",
+          version: "1.0.0",
+          alias: "ts",
+          items: {
+            TestCustomAttribute: { schemaItemType: "CustomAttributeClass", appliesTo: "Schema" },
+          },
+        }, context);
+        testEditor = new SchemaContextEditor(context);
+        testKey = testSchema.schemaKey;
+      });
+
+      it("CustomAttribute instance removed successfully.", async () => {
+        await testEditor.addCustomAttribute(testKey, { className: "TestCustomAttribute" });
+        await testEditor.removeCustomAttribute(testKey, "TestCustomAttribute");
+        expect(testSchema.customAttributes!.has("TestCustomAttribute")).to.be.false;
+      });
+
+      it("CustomAttribute instance not found, throws error.", async () => {
+        await expect(testEditor.removeCustomAttribute(testKey, "TestCustomAttribute")).to.be.eventually.rejected.then(function (error) {
+          expect(error).to.have.property("errorNumber", ECEditingStatus.RemoveCustomAttribute);
+          expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.CustomAttributeNotFound);
+          expect(error).to.have.nested.property("innerError.message", "CustomAttribute TestCustomAttribute could not be found on schema TestSchema.");
+        });
+      });
+    });
+
     describe("Schema Version Tests", () => {
       it("setVersion, version updated successfully", async () => {
         const schemaJson = {
