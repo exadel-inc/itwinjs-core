@@ -521,6 +521,8 @@ export enum ECSchemaStatus {
     // (undocumented)
     SchemaContextUndefined = 35075,
     // (undocumented)
+    SchemaItemReferenced = 35082,
+    // (undocumented)
     Success = 0,
     // (undocumented)
     UnableToLoadSchema = 35080,

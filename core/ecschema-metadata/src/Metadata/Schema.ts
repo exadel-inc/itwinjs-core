@@ -28,6 +28,7 @@ import { Format } from "./Format";
 import { InvertedUnit } from "./InvertedUnit";
 import { KindOfQuantity } from "./KindOfQuantity";
 import { Mixin } from "./Mixin";
+import { OverrideFormat } from "./OverrideFormat";
 import { Phenomenon } from "./Phenomenon";
 import { PropertyCategory } from "./PropertyCategory";
 import { RelationshipClass } from "./RelationshipClass";
@@ -209,6 +210,7 @@ export class Schema implements CustomAttributeContainerProps {
   protected async deleteClass(name: string): Promise<void> {
     const schemaItem = await this.getItem(name);
     if (ECClass.isECClass(schemaItem)) {
+      this.validateItemIsNotReferenced(schemaItem);
       this._items.delete(name.toUpperCase());
     }
   }
@@ -220,8 +222,10 @@ export class Schema implements CustomAttributeContainerProps {
    */
   protected deleteClassSync(name: string): void {
     const schemaItem = this.getItemSync(name);
-    if (ECClass.isECClass(schemaItem))
+    if (ECClass.isECClass(schemaItem)) {
+      this.validateItemIsNotReferenced(schemaItem);
       this._items.delete(name.toUpperCase());
+    }
   }
 
   /**
@@ -232,6 +236,7 @@ export class Schema implements CustomAttributeContainerProps {
   protected async deleteSchemaItem(name: string): Promise<void> {
     const schemaItem = await this.getItem(name);
     if (SchemaItem.isSchemaItem(schemaItem)) {
+      this.validateItemIsNotReferenced(schemaItem);
       this._items.delete(name.toUpperCase());
     }
   }
@@ -243,8 +248,31 @@ export class Schema implements CustomAttributeContainerProps {
    */
   protected deleteSchemaItemSync(name: string): void {
     const schemaItem = this.getItemSync(name);
-    if (SchemaItem.isSchemaItem(schemaItem))
+    if (SchemaItem.isSchemaItem(schemaItem)) {
+      this.validateItemIsNotReferenced(schemaItem);
       this._items.delete(name.toUpperCase());
+    }
+  }
+
+  /**
+   * Throws if the given item is still referenced by a schema in the context or one of its items.
+   */
+  private validateItemIsNotReferenced(item: SchemaItem): void {
+    for (const schema of new Set([this, ...this.context.getKnownSchemas()])) {
+      for (const [className] of schema.customAttributes ?? []) {
+        if (item.key.matchesFullName(className))
+          throw new ECSchemaError(ECSchemaStatus.SchemaItemReferenced, `The SchemaItem ${item.fullName} cannot be deleted because it is referenced by ${schema.name}.`);
+      }
+
+      for (const other of schema.getItems()) {
+        if (other === item)
+          continue;
+        for (const referencedName of getReferencedItemNames(other)) {
+          if (item.key.matchesFullName(referencedName))
+            throw new ECSchemaError(ECSchemaStatus.SchemaItemReferenced, `The SchemaItem ${item.fullName} cannot be deleted because it is referenced by ${other.fullName}.`);
+        }
+      }
+    }
   }
 
   /** @internal */
@@ -931,6 +959,67 @@ export class Schema implements CustomAttributeContainerProps {
   /** @internal */
   public setLoadingController(controller: SchemaLoadingController) {
     this._loadingController = controller;
+  }
+}
+
+/** Yields the full names of all schema items referenced by the given item, its properties and custom attributes. */
+function* getReferencedItemNames(item: SchemaItem): Iterable<string> {
+  const customAttributeNames = function* (customAttributes?: CustomAttributeSet) {
+    for (const [className] of customAttributes ?? [])
+      yield className;
+  };
+  const unitNames = function* (units?: ReadonlyArray<[{ readonly fullName: string }, string | undefined]>) {
+    for (const [unit] of units ?? [])
+      yield unit.fullName;
+  };
+  const names = function* (...refs: Array<{ readonly fullName: string } | undefined>) {
+    for (const ref of refs)
+      if (ref !== undefined)
+        yield ref.fullName;
+  };
+
+  if (ECClass.isECClass(item)) {
+    yield* names(item.baseClass);
+    yield* customAttributeNames(item.customAttributes);
+    for (const property of item.getPropertiesSync(true)) {
+      yield* names(property.category, property.kindOfQuantity);
+      yield* customAttributeNames(property.customAttributes);
+      if (property.isEnumeration())
+        yield* names(property.enumeration);
+      else if (property.isStruct())
+        yield* names(property.structClass);
+      else if (property.isNavigation())
+        yield* names(property.relationshipClass);
+    }
+  }
+
+  if (EntityClass.isEntityClass(item))
+    yield* names(...item.mixins);
+  else if (Mixin.isMixin(item))
+    yield* names(item.appliesTo);
+  else if (RelationshipClass.isRelationshipClass(item)) {
+    for (const constraint of [item.source, item.target]) {
+      yield* names(constraint.abstractConstraint, ...constraint.constraintClasses ?? []);
+      yield* customAttributeNames(constraint.customAttributes);
+    }
+  } else if (Unit.isUnit(item)) {
+    yield* names(item.phenomenon, item.unitSystem);
+  } else if (InvertedUnit.isInvertedUnit(item)) {
+    yield* names(item.invertsUnit, item.unitSystem);
+  } else if (Constant.isConstant(item)) {
+    yield* names(item.phenomenon);
+  } else if (Format.isFormat(item)) {
+    yield* unitNames(item.units);
+  } else if (KindOfQuantity.isKindOfQuantity(item)) {
+    yield* names(item.persistenceUnit);
+    for (const format of item.presentationFormats) {
+      if (OverrideFormat.isOverrideFormat(format)) {
+        yield* names(format.parent);
+        yield* unitNames(format.units);
+      } else {
+        yield format.fullName;
+      }
+    }
   }
 }
 

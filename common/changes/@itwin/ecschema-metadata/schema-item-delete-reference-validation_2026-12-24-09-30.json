@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/ecschema-metadata",
+      "comment": "Deleting a schema item that is still referenced now throws an ECSchemaError with ECSchemaStatus.SchemaItemReferenced.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/ecschema-metadata",
+  "email": "colleague@users.noreply.github.com"
+}

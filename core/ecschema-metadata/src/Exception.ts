@@ -41,6 +41,7 @@ export enum ECSchemaStatus {
   InvalidSchemaKey = ECSCHEMA_ERROR_BASE + 27,
   UnableToLoadSchema = ECSCHEMA_ERROR_BASE + 28,
   NewerECSpecVersion = ECSCHEMA_ERROR_BASE + 29,
+  SchemaItemReferenced = ECSCHEMA_ERROR_BASE + 30,
 }
 
 /** @internal */
@@ -73,6 +74,7 @@ export class ECSchemaError extends BentleyError {
       case ECSchemaStatus.ClassNotFound: return this._appendMessage("ECSchemaStatus.ClassNotFound");
       case ECSchemaStatus.SchemaContextUndefined: return this._appendMessage("ECSchemaStatus.SchemaContextUndefined");
       case ECSchemaStatus.DifferentSchemaContexts: return this._appendMessage("ECSchemaStatus.DifferentSchemaContexts");
+      case ECSchemaStatus.SchemaItemReferenced: return this._appendMessage("ECSchemaStatus.SchemaItemReferenced");
       default:
         /* istanbul ignore next */
         return this._appendMessage(`Error ${this.errorNumber.toString()}`);

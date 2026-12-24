@@ -20,6 +20,8 @@ publish: false
     - [Versioned settings for organizations, iTwins, and iModels](#versioned-settings-for-organizations-itwins-and-imodels)
   - [Common](#common)
     - [Multiple iModel settings container error](#multiple-imodel-settings-container-error)
+  - [Schemas](#schemas)
+    - [Deleting referenced schema items](#deleting-referenced-schema-items)
   - [API deprecations](#api-deprecations)
     - [Viewport-scoped feature overrides](#viewport-scoped-feature-overrides)
     - [Connection-aware element tools](#connection-aware-element-tools)
@@ -189,6 +191,12 @@ See [Workspaces and settings]($docs/learning/backend/Workspace.md#itwin-and-imod
 ### Multiple iModel settings container error
 
 Added `"multiple-imodel-settings-containers"` and optional `iModelId` to the `@beta` [ITwinSettingsError]($common). Settings discovery throws this error when an iModel has multiple settings containers in the same iTwin.
+
+## Schemas
+
+### Deleting referenced schema items
+
+Deleting a schema item or class, for example through `SchemaContextEditor` in `@itwin/ecschema-editing`, now fails with an `ECSchemaError` with status `ECSchemaStatus.SchemaItemReferenced` when the item is still referenced. References are searched in the item's own schema and in every schema known to its [SchemaContext]($ecschema-metadata). They include base classes, mixins, `appliesTo` of mixins, relationship constraints, properties that use the item as their enumeration, struct class, relationship, category or kind of quantity, custom attributes, and the units, formats, phenomena and unit systems used by units, inverted units, constants, formats and kinds of quantity. Previously the item was removed and the references to it were left dangling. Remove the references first, then delete the item.
 
 ## API deprecations
 
