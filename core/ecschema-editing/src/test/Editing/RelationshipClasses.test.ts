@@ -729,6 +729,75 @@ describe("Relationship tests from an existing schema", () => {
     }
   });
 
+  it("should remove an abstract constraint", async () => {
+    const relClassProps: RelationshipClassProps = {
+      name: "TestRelationship",
+      strength: "Embedding",
+      strengthDirection: "Forward",
+      source: {
+        polymorphic: true,
+        multiplicity: "(0..*)",
+        roleLabel: "Source RoleLabel",
+        abstractConstraint: "TestSchema.SourceBaseEntity",
+        constraintClasses: [
+          "TestSchema.TestSourceEntity",
+        ],
+      },
+      target: {
+        polymorphic: true,
+        multiplicity: "(0..*)",
+        roleLabel: "Target RoleLabel",
+        constraintClasses: [
+          "TestSchema.TestTargetEntity",
+        ],
+      },
+    };
+
+    const relClassResult = await testEditor.relationships.createFromProps(testKey, relClassProps);
+    const relClass = await testEditor.schemaContext.getSchemaItem(relClassResult) as RelationshipClass;
+    await testEditor.relationships.removeAbstractConstraint(relClass.source);
+    expect(relClass.source.toJSON().abstractConstraint).to.be.undefined;
+    // With a single constraint class, the abstract constraint implicitly resolves to that class.
+    expect((await relClass.source.abstractConstraint)?.fullName).eq("TestSchema.TestSourceEntity");
+  });
+
+  it("try removing an abstract constraint with multiple constraint classes, returns error", async () => {
+    const relClassProps: RelationshipClassProps = {
+      name: "TestRelationship",
+      strength: "Embedding",
+      strengthDirection: "Forward",
+      source: {
+        polymorphic: true,
+        multiplicity: "(0..*)",
+        roleLabel: "Source RoleLabel",
+        abstractConstraint: "TestSchema.SourceBaseEntity",
+        constraintClasses: [
+          "TestSchema.TestSourceEntity",
+          "TestSchema.SourceBaseEntity",
+        ],
+      },
+      target: {
+        polymorphic: true,
+        multiplicity: "(0..*)",
+        roleLabel: "Target RoleLabel",
+        constraintClasses: [
+          "TestSchema.TestTargetEntity",
+        ],
+      },
+    };
+
+    const relClassResult = await testEditor.relationships.createFromProps(testKey, relClassProps);
+    const relClass = await testEditor.schemaContext.getSchemaItem(relClassResult) as RelationshipClass;
+
+    await expect(testEditor.relationships.removeAbstractConstraint(relClass.source)).to.be.eventually.rejected.then(function (error) {
+      expect(error).to.have.property("errorNumber", ECEditingStatus.RemoveAbstractConstraint);
+      expect(error).to.have.nested.property("innerError.errorNumber", ECEditingStatus.RuleViolation);
+      const violations = error.innerError.ruleViolations as AnyDiagnostic[];
+      expect(violations[0]).to.deep.equal(new Diagnostics.AbstractConstraintMustExistWithMultipleConstraints(relClass.source, ["Source", relClass.fullName]));
+    });
+    expect((await relClass.source.abstractConstraint)?.fullName).eq("TestSchema.SourceBaseEntity");
+  });
+
   it("should delete a relationship class", async () => {
     const sourceJson: RelationshipConstraintProps = {
       polymorphic: true,
