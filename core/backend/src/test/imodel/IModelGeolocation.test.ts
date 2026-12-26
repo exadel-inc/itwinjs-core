@@ -489,6 +489,67 @@ describe("iModel geolocation", () => {
       await convertTest("Error5.bim", { horizontalCRS: { id: "UTM84-17N" }, verticalCRS: { id: "ELLIPSOID" } }, { horizontalCRS: { id: "badfood" }, verticalCRS: { id: "GEOID" } }, { x: 1473327.251, y: 1257049.636, z: 0.0 }, { p: { x: 473325.6830048648, y: 257049.77062273448, z: -47.87643904264457 }, s: GeoCoordStatus.NoGCSDefined });
 
     });
+
+    it("should resolve a horizontal CRS identified by EPSG code like the equivalent dictionary id", async () => {
+      const byEpsg: GeographicCRSProps = { horizontalCRS: { epsg: 32066 }, verticalCRS: { id: "GEOID" } };
+      const byId: GeographicCRSProps = { horizontalCRS: { id: "NAD27.BLM-16N.ft" }, verticalCRS: { id: "GEOID" } };
+      const wgs84Point = { x: -87.5, y: 41.5, z: 10.0 };
+
+      const createIModel = (fileName: string, gcs: GeographicCRSProps) => {
+        const testFile = IModelTestUtils.prepareOutputFile("IModel", fileName);
+        const iModel = SnapshotDb.createEmpty(testFile, {
+          rootSubject: { name: "TestSubject" },
+          projectExtents: { low: { x: -300, y: -300, z: -20 }, high: { x: 500, y: 500, z: 400 } },
+          guid: Guid.createValue(),
+        });
+        withEditTxn(iModel, (txn) => {
+          iModel.setGeographicCoordinateSystem(gcs);
+          txn.updateIModelProps();
+        });
+        iModel.close();
+        // The stored GCS is completed from the dictionary when the iModel is reopened.
+        return SnapshotDb.openFile(testFile);
+      };
+
+      // As the iModel's own GCS.
+      const epsgIModel = createIModel("EpsgGCS.bim", byEpsg);
+      const idIModel = createIModel("IdGCS.bim", byId);
+      const epsgHorizontal = epsgIModel.geographicCoordinateSystem!.horizontalCRS!;
+      const idHorizontal = idIModel.geographicCoordinateSystem!.horizontalCRS!;
+      expect(epsgHorizontal.epsg).to.equal(32066);
+      expect(epsgHorizontal.datumId).to.equal(idHorizontal.datumId);
+      expect(epsgHorizontal.unit).to.equal(idHorizontal.unit);
+      expect(epsgHorizontal.projection!.method).to.equal(idHorizontal.projection!.method);
+      expect(epsgHorizontal.projection!.centralMeridian).to.equal(idHorizontal.projection!.centralMeridian);
+      expect(epsgHorizontal.projection!.scaleFactor).to.equal(idHorizontal.projection!.scaleFactor);
+      // The EPSG and Bentley dictionary entries round the false easting differently (1640416.67 vs 1640416.6667 ft).
+      expect(epsgHorizontal.projection!.falseEasting).to.be.closeTo(idHorizontal.projection!.falseEasting!, 0.01);
+
+      const toIModel = async (iModel: SnapshotDb, source: string, geoCoord: XYZProps = wgs84Point) => (await iModel.getIModelCoordinatesFromGeoCoordinates({ source, geoCoords: [geoCoord] })).iModelCoords[0];
+      const fromEpsgIModel = await toIModel(epsgIModel, "WGS84");
+      const fromIdIModel = await toIModel(idIModel, "WGS84");
+      expect(fromEpsgIModel.s).to.equal(GeoCoordStatus.Success);
+      expect(fromIdIModel.s).to.equal(GeoCoordStatus.Success);
+      expect(Point3d.fromJSON(fromEpsgIModel.p).isAlmostEqual(Point3d.fromJSON(fromIdIModel.p), 0.01)).to.be.true;
+
+      // As the target and source of conversion requests made on an iModel using another GCS.
+      const llIModel = createIModel("LL84GCS.bim", { horizontalCRS: { id: "LL84" }, verticalCRS: { id: "ELLIPSOID" } });
+      const toGeo = async (target: string) => (await llIModel.getGeoCoordinatesFromIModelCoordinates({ target, iModelCoords: [wgs84Point] })).geoCoords[0];
+      const geoViaEpsg = await toGeo(JSON.stringify(byEpsg));
+      const geoViaId = await toGeo(JSON.stringify(byId));
+      expect(geoViaEpsg.s).to.equal(GeoCoordStatus.Success);
+      expect(geoViaId.s).to.equal(GeoCoordStatus.Success);
+      expect(Point3d.fromJSON(geoViaEpsg.p).isAlmostEqual(Point3d.fromJSON(geoViaId.p), 0.01)).to.be.true;
+
+      const backViaEpsg = await toIModel(llIModel, JSON.stringify(byEpsg), geoViaId.p);
+      const backViaId = await toIModel(llIModel, JSON.stringify(byId), geoViaId.p);
+      expect(backViaEpsg.s).to.equal(GeoCoordStatus.Success);
+      expect(Point3d.fromJSON(backViaEpsg.p).isAlmostEqual(Point3d.fromJSON(backViaId.p), 0.01)).to.be.true;
+
+      epsgIModel.close();
+      idIModel.close();
+      llIModel.close();
+    });
   });
 
   it("should be able to create a snapshot IModel and set geolocation by ECEF", async () => {
