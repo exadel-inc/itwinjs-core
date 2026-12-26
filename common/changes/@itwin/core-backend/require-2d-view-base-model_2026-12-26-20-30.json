@@ -1,0 +1,10 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/core-backend",
+      "comment": "Throw when inserting a ViewDefinition2d that does not specify a valid base model.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/core-backend"
+}

@@ -18,6 +18,7 @@ publish: false
     - [Sheet prototypes](#sheet-prototypes)
     - [Notification when local changes are discarded](#notification-when-local-changes-are-discarded)
     - [Versioned settings for organizations, iTwins, and iModels](#versioned-settings-for-organizations-itwins-and-imodels)
+    - [2D views require a base model on insert](#2d-views-require-a-base-model-on-insert)
   - [Common](#common)
     - [Multiple iModel settings container error](#multiple-imodel-settings-container-error)
   - [API deprecations](#api-deprecations)
@@ -183,6 +184,10 @@ await WorkspaceEditor.deleteSettingDictionary({ iTwinId, iModelId, name: "myApp"
 Each save or delete that changes a dictionary publishes a new immutable version under one write lock, with same-process calls serialized per scope. The first publish (for a new container or an existing `0.0.0` container) is always `1.0.0`. Later changes increment by `versionType` (`"patch"` by default, `"minor"`, or `"major"`). Unchanged saves and deletes of absent dictionaries publish nothing. `getITwinWorkspace` loads the latest published version of each container (containers with only `0.0.0` still load).
 
 See [Workspaces and settings]($docs/learning/backend/Workspace.md#itwin-and-imodel-settings) for full details.
+
+### 2D views require a base model on insert
+
+The BisCore schema does not require `ViewDefinition2d.BaseModel`, but the platform cannot display a 2D view without one. Inserting a [ViewDefinition2d]($backend) (such as a [DrawingViewDefinition]($backend) or [SheetViewDefinition]($backend)) from props that do not specify a valid base model now throws an [IModelError]($common) with `baseModelId is invalid`, even when the props are inserted directly without first constructing the element.
 
 ## Common
 

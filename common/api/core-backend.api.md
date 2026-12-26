@@ -8418,6 +8418,8 @@ export class ViewDefinition2d extends ViewDefinition {
     static deserialize(props: DeserializeEntityArgs): ViewDefinition2dProps;
     get details(): ViewDetails;
     loadDisplayStyle2d(): DisplayStyle2d;
+    // @beta
+    protected static onInsert(arg: OnElementPropsArg): void;
     origin: Point2d;
     // @beta
     static serialize(props: ViewDefinition2dProps, _iModel: IModelDb): ECSqlRow;
