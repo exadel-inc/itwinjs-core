@@ -16,7 +16,7 @@ import {
   RelatedElementProps, resolveNavProp, resolveNavPropId, SpatialViewDefinitionProps, ViewAttachmentProps, ViewDefinition2dProps, ViewDefinition3dProps, ViewDefinitionProps, ViewDetails,
   ViewDetails3d,
 } from "@itwin/core-common";
-import { DefinitionElement, GraphicalElement2d, SpatialLocationElement } from "./Element";
+import { DefinitionElement, GraphicalElement2d, OnElementPropsArg, SpatialLocationElement } from "./Element";
 import { EditTxn } from "./EditTxn";
 import { IModelDb } from "./IModelDb";
 import { DisplayStyle, DisplayStyle2d, DisplayStyle3d } from "./DisplayStyle";
@@ -840,6 +840,18 @@ export class ViewDefinition2d extends ViewDefinition {
   protected override collectReferenceIds(referenceIds: EntityReferenceSet): void {
     super.collectReferenceIds(referenceIds);
     referenceIds.addElement(this.baseModelId);
+  }
+
+  /** The schema does not require a base model, but the platform does, so reject an insert that does not specify one.
+   * @throws [[IModelError]] if the base model is missing or invalid.
+   * @beta
+   */
+  protected static override onInsert(arg: OnElementPropsArg): void {
+    super.onInsert(arg);
+    const props = arg.props as ViewDefinition2dProps;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
+    if (Id64.isInvalid(Id64.fromJSON(resolveNavPropId(props.baseModel, props.baseModelId))))
+      throw new IModelError(IModelStatus.BadArg, `baseModelId is invalid`);
   }
 
   /** Provides access to optional detail settings for this view. */
