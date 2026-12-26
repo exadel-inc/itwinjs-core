@@ -79,6 +79,7 @@ beta;interface;ChannelUpgradeContext
 beta;interface;ChannelUpgradeOptions
 internal;class;CheckpointManager
 public;interface;CheckpointProps
+beta;type;ClassMapStrategy
 public;class;ClassRegistry
 beta;interface;ClearCachesOptions
 public;interface;CloseIModelArgs
