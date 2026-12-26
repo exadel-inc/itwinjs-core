@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/ecschema-editing",
+      "comment": "Add `removeAbstractConstraint` to the relationship class editing API.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/ecschema-editing",
+  "email": "colleague@users.noreply.github.com"
+}

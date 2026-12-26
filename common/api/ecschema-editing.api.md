@@ -881,6 +881,8 @@ export enum ECEditingStatus {
     // (undocumented)
     PropertyNotFound = 196614,
     // (undocumented)
+    RemoveAbstractConstraint = 196688,
+    // (undocumented)
     RemoveConstraintClass = 196638,
     // (undocumented)
     RuleViolation = 196609,
