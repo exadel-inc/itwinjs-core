@@ -95,7 +95,10 @@ export interface HorizontalCRSProps {
    *  If false or undefined then the definition is not deprecated.
    */
   deprecated?: boolean;
-  /** The EPSG code of the CRS. If undefined then there is no EPSG code associated. */
+  /** The EPSG code of the CRS. If undefined then there is no EPSG code associated.
+   *  The EPSG code can be used in place of [[id]] to identify a dictionary CRS in a [[GeographicCRSProps]] input,
+   *  for example `{ horizontalCRS: { epsg: 32066 }, verticalCRS: { id: "GEOID" } }`.
+   */
   epsg?: number;
   /** The identifier of the geodetic datum as stored in the dictionary or the service database. */
   datumId?: string;
@@ -160,7 +163,9 @@ export class HorizontalCRS implements HorizontalCRSProps {
    *  If false then the definition is not deprecated. Default is false.
    */
   public readonly deprecated: boolean;
-  /** The EPSG code of the CRS. If undefined then there is no EPSG code associated. */
+  /** The EPSG code of the CRS. If undefined then there is no EPSG code associated.
+   *  It can be used in place of [[id]] to identify a dictionary CRS.
+   */
   public readonly epsg?: number;
   /** The identifier of the geodetic datum as stored in the dictionary or the service database. */
   public readonly datumId?: string;
@@ -394,6 +399,8 @@ export interface GeographicCRSProps {
  *  reprojection engine (the present set of classes do not provide any GeographicCRS conversion).
  *  For example the following definitions are quite sufficient to request conversion to or from by a reprojection engine:
  *  { horizontalCRS: {id: "LL84"}, verticalCRS: {id:"GEOID"}
+ *  or, identifying the horizontal CRS by its EPSG code instead of its dictionary id,
+ *  { horizontalCRS: {epsg: 4326}, verticalCRS: {id:"GEOID"}
  *  or
  *  { horizontalCRS: {datumId: "WGS84", projection: {method: "None"}}, verticalCRS: "ELLIPSOID"}
  *  The reprojection engine will use the engine internal dictionary to obtain the details if it can.
