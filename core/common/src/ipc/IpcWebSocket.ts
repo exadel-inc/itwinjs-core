@@ -6,6 +6,8 @@
  * @module IpcSocket
  */
 
+import { Logger } from "@itwin/core-bentley";
+import { serializeIpcError } from "./IpcErrors";
 import { IpcListener, IpcSocket, IpcSocketBackend, IpcSocketFrontend, RemoveFunction } from "./IpcSocket";
 import { IpcWebSocketTransport } from "./IpcWebSocketTransport";
 
@@ -167,21 +169,27 @@ export class IpcWebSocketBackend extends IpcWebSocket implements IpcSocketBacken
     const message = this._processingQueue.shift();
     if (message && message.method) {
       const handler = this._handlers.get(message.channel);
+      let response;
       if (handler) {
         let args = message.data;
         if (typeof (args) === "undefined")
           args = [];
 
-        const response = await handler({} as any, message.method, ...args);
-
-        IpcWebSocket.transport.send({
-          type: IpcWebSocketMessageType.Response,
-          channel: message.channel,
-          response: message.request,
-          data: response,
-          sequence: -1,
-        });
+        response = await handler({} as any, message.method, ...args);
+      } else {
+        // reply with an error rather than nothing, otherwise the caller waits forever.
+        const msg = `No IpcHandler registered for channel "${message.channel}" (method "${message.method}"). Did you forget to call register() on your IpcHandler subclass on the backend?`;
+        Logger.logError("core-common.IpcWebSocket", msg);
+        response = serializeIpcError(new Error(msg), false);
       }
+
+      IpcWebSocket.transport.send({
+        type: IpcWebSocketMessageType.Response,
+        channel: message.channel,
+        response: message.request,
+        data: response,
+        sequence: -1,
+      });
     }
 
     await this.processMessages();

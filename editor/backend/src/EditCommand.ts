@@ -6,7 +6,7 @@
  * @module Editing
  */
 
-import { IModelStatus } from "@itwin/core-bentley";
+import { IModelStatus, Logger } from "@itwin/core-bentley";
 import { EditTxn, IModelDb, IpcHandler, IpcHost } from "@itwin/core-backend";
 import { BackendError, IModelError, SaveChangesArgs } from "@itwin/core-common";
 import { EditCommandIpc, EditorIpc, editorIpcStrings } from "@itwin/editor-common";
@@ -205,8 +205,13 @@ export class EditCommandAdmin {
         throw new Error("Edit Commands require IpcHost");
       EditorAppHandler.register();
     }
-    if (commandType.commandId.length !== 0)
-      this.commands.set(commandType.commandId, commandType);
+    if (commandType.commandId.length === 0)
+      return;
+
+    const existing = this.commands.get(commandType.commandId);
+    if (existing && existing !== commandType)
+      Logger.logError("editor-backend.EditCommand", `Duplicate EditCommand commandId "${commandType.commandId}": ${commandType.name} replaces ${existing.name}. Give each EditCommand a unique commandId.`);
+    this.commands.set(commandType.commandId, commandType);
   }
 
   /**
