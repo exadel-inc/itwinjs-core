@@ -1,0 +1,11 @@
+{
+  "changes": [
+    {
+      "packageName": "@itwin/ecschema-editing",
+      "comment": "Schema merger now adds relationship classes referenced as constraint classes of other relationship classes first.",
+      "type": "none"
+    }
+  ],
+  "packageName": "@itwin/ecschema-editing",
+  "email": "colleague@users.noreply.github.com"
+}

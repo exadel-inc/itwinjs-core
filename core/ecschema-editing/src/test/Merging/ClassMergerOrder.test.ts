@@ -2,7 +2,7 @@
 * Copyright (c) Bentley Systems, Incorporated. All rights reserved.
 * See LICENSE.md in the project root for license terms and full copyright notice.
 *--------------------------------------------------------------------------------------------*/
-import { EntityClass, Mixin, Schema, SchemaContext, SchemaItemType, StructClass } from "@itwin/ecschema-metadata";
+import { EntityClass, Mixin, RelationshipClass, Schema, SchemaContext, SchemaItemType, StructClass } from "@itwin/ecschema-metadata";
 import { SchemaOtherTypes } from "../../Differencing/SchemaDifference";
 import { SchemaMerger } from "../../Merging/SchemaMerger";
 import { BisTestHelper } from "../TestUtils/BisTestHelper";
@@ -413,5 +413,59 @@ describe("Class items merging order tests", () => {
         },
       ],
     });
+  });
+
+  it("should merge relationship class whose constraints reference a later relationship class", async () => {
+    await Schema.fromJson(targetJson, context);
+    const merger = new SchemaMerger(context);
+    const constraint = (constraintClass: string) => ({
+      multiplicity: "(0..*)",
+      roleLabel: "refers to",
+      polymorphic: true,
+      abstractConstraint: constraintClass,
+      constraintClasses: [constraintClass],
+    });
+    const mergedSchema = await merger.merge({
+      sourceSchemaName: "SourceSchema.01.02.03",
+      targetSchemaName: "TargetSchema.01.00.00",
+      differences: [
+        {
+          changeType: "add",
+          schemaType: SchemaItemType.RelationshipClass,
+          itemName: "OuterRelationship",
+          difference: {
+            modifier: "None",
+            strength: "Referencing",
+            strengthDirection: "Forward",
+            source: constraint("SourceSchema.InnerRelationship"),
+            target: constraint("SourceSchema.TestEntity"),
+          },
+        },
+        {
+          changeType: "add",
+          schemaType: SchemaItemType.RelationshipClass,
+          itemName: "InnerRelationship",
+          difference: {
+            modifier: "None",
+            strength: "Referencing",
+            strengthDirection: "Forward",
+            source: constraint("SourceSchema.TestEntity"),
+            target: constraint("SourceSchema.TestEntity"),
+          },
+        },
+        {
+          changeType: "add",
+          schemaType: SchemaItemType.EntityClass,
+          itemName: "TestEntity",
+          difference: {
+            modifier: "None",
+          },
+        },
+      ],
+    });
+
+    const outer = await mergedSchema.getItem("OuterRelationship", RelationshipClass);
+    expect(outer?.source.abstractConstraint?.fullName).to.equal("TargetSchema.InnerRelationship");
+    expect(outer?.source.constraintClasses?.map((c) => c.fullName)).to.deep.equal(["TargetSchema.InnerRelationship"]);
   });
 });
