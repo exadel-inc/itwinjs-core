@@ -173,12 +173,26 @@ export interface DownloadChangesetRangeArg extends ChangesetRangeArg, DownloadPr
 }
 
 /**
- * Arguments to create a new iModel in iModelHub
- *  @public
+ * Arguments to create a new iModel in iModelHub, supplied to [[BackendHubAccess.createNewIModel]] or [[IModelHost.createNewIModel]].
+ * The new iModel is created in the iTwin identified by `iTwinId` and named `iModelName`.
+ * @see [[BackendHubAccess.createNewIModel]]
+ * @public
  */
 export interface CreateNewIModelProps extends IModelNameArg {
+  /** An optional description of the new iModel.
+   * If `version0` is not supplied, it is also used as the name of the root [[Subject]] of the new, empty iModel.
+   */
   readonly description?: string;
+  /** The path to an existing iModel (.bim) file on the local disk, to be uploaded as the initial version (changeset index 0) of the new iModel.
+   * Use this to create an iModel on the hub from an iModel you already have, for example a [[SnapshotDb]] or [[StandaloneDb]] file.
+   * The file is copied; it is not modified, and the copy on the hub is assigned the new iModel's iModelId and iTwinId.
+   * If undefined, the new iModel starts out empty, with only a root [[Subject]].
+   */
   readonly version0?: LocalFileName;
+  /** If `true`, the new iModel does not use locks: briefcases of it can be edited without acquiring locks from the hub.
+   * If undefined, edits to briefcases of the new iModel require acquiring locks.
+   * See [Concurrency Control]($docs/learning/backend/ConcurrencyControl.md).
+   */
   readonly noLocks?: true;
 }
 
@@ -273,7 +287,9 @@ export interface BackendHubAccess {
   /** Get the iModelId of an iModel by name. Undefined if no iModel with that name exists.  */
   queryIModelByName: (arg: IModelNameArg) => Promise<GuidString | undefined>;
 
-  /** create a new iModel. Returns the Guid of the newly created iModel */
+  /** Create a new iModel. Returns the Guid of the newly created iModel.
+   * To create the iModel from an existing iModel on the local disk, supply its path as [[CreateNewIModelProps.version0]].
+   */
   createNewIModel: (arg: CreateNewIModelProps) => Promise<GuidString>;
 
   /** delete an iModel */

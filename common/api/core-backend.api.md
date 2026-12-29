@@ -2032,11 +2032,8 @@ export interface CreateFontFileFromShxBlobArgs {
 
 // @public
 export interface CreateNewIModelProps extends IModelNameArg {
-    // (undocumented)
     readonly description?: string;
-    // (undocumented)
     readonly noLocks?: true;
-    // (undocumented)
     readonly version0?: LocalFileName;
 }
 
