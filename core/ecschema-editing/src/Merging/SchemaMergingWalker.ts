@@ -81,7 +81,7 @@ function sortRelationshipClasses(differences: RelationshipClassDifference[]): Re
     visited.add(entry);
     for (const constraint of [entry.difference.source, entry.difference.target]) {
       for (const className of [constraint?.abstractConstraint, ...(constraint?.constraintClasses ?? [])]) {
-        const referenced = className && byName.get(className.substring(className.search(/[^.:]*$/)).toLowerCase());
+        const referenced = className && byName.get(className.slice(Math.max(className.lastIndexOf("."), className.lastIndexOf(":")) + 1).toLowerCase());
         if (referenced)
           visit(referenced);
       }
