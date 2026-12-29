@@ -249,6 +249,7 @@ export type {
 	GraphicLineString2d,
 	GraphicList,
 	GraphicLoop,
+	GraphicParityRegion,
 	GraphicPath,
 	GraphicPointString,
 	GraphicPointString2d,

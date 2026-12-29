@@ -12,6 +12,7 @@ publish: false
     - [ArcGIS token generator origin and HTTPS validation](#arcgis-token-generator-origin-and-https-validation)
     - [ArcGIS token cache isolation across clients and user sessions](#arcgis-token-cache-isolation-across-clients-and-user-sessions)
     - [Map layer custom query parameter origin scoping](#map-layer-custom-query-parameter-origin-scoping)
+    - [Polygons with holes in GraphicBuilder](#polygons-with-holes-in-graphicbuilder)
   - [Backend](#backend)
     - [Channel checks after a channel root changes](#channel-checks-after-a-channel-root-changes)
     - [Bulk ElementAspect operations](#bulk-elementaspect-operations)
@@ -89,6 +90,16 @@ If a legitimate deployment serves tiles or collections from a separate CDN or fe
 
 ```ts
 IModelApp.mapLayerFormatRegistry.trustedCredentialsOrigins = ["https://tiles-cdn.example.com"];
+```
+
+### Polygons with holes in GraphicBuilder
+
+[GraphicBuilder.addParityRegion]($frontend) appends a planar region with holes, defined by a [ParityRegion]($core-geometry), to a [GraphicBuilder]($frontend). The same region can be supplied to [GraphicBuilder.addPrimitive]($frontend) as a [GraphicParityRegion]($frontend):
+
+```ts
+const outer = Loop.createPolygon([new Point3d(0, 0, 0), new Point3d(3, 0, 0), new Point3d(3, 3, 0), new Point3d(0, 3, 0)]);
+const hole = Loop.createPolygon([new Point3d(1, 1, 0), new Point3d(2, 1, 0), new Point3d(2, 2, 0), new Point3d(1, 2, 0)]);
+builder.addPrimitive({ type: "parityRegion", region: ParityRegion.create(outer, hole) });
 ```
 
 ## Backend

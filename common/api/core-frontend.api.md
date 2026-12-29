@@ -227,6 +227,7 @@ import { OrderedComparator } from '@itwin/core-bentley';
 import { OrderedId64Array } from '@itwin/core-bentley';
 import { OrderedId64Iterable } from '@itwin/core-bentley';
 import { PackedFeatureTable } from '@itwin/core-common';
+import { ParityRegion } from '@itwin/core-geometry';
 import { ParseResults } from '@itwin/appui-abstract';
 import { ParserSpec } from '@itwin/core-quantity';
 import { Path } from '@itwin/core-geometry';
@@ -4562,6 +4563,7 @@ export abstract class GraphicAssembler {
     addLineString(points: Point3d[]): void;
     addLineString2d(points: Point2d[], zDepth: number): void;
     addLoop(loop: Loop): void;
+    addParityRegion(region: ParityRegion): void;
     addPath(path: Path): void;
     addPointString(points: Point3d[]): void;
     addPointString2d(points: Point2d[], zDepth: number): void;
@@ -4769,6 +4771,14 @@ export interface GraphicLoop {
 }
 
 // @public
+export interface GraphicParityRegion {
+    // (undocumented)
+    region: ParityRegion;
+    // (undocumented)
+    type: "parityRegion";
+}
+
+// @public
 export interface GraphicPath {
     // (undocumented)
     path: Path;
@@ -4803,7 +4813,7 @@ export interface GraphicPolyface {
 }
 
 // @public
-export type GraphicPrimitive = GraphicLineString | GraphicLineString2d | GraphicPointString | GraphicPointString2d | GraphicShape | GraphicShape2d | GraphicArc | GraphicArc2d | GraphicPath | GraphicLoop | GraphicPolyface | GraphicSolidPrimitive;
+export type GraphicPrimitive = GraphicLineString | GraphicLineString2d | GraphicPointString | GraphicPointString2d | GraphicShape | GraphicShape2d | GraphicArc | GraphicArc2d | GraphicPath | GraphicLoop | GraphicParityRegion | GraphicPolyface | GraphicSolidPrimitive;
 
 // @public
 export interface GraphicPrimitive2d {
