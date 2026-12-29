@@ -132,11 +132,14 @@ export class IpcWebSocketFrontend extends IpcWebSocket implements IpcSocketFront
 
 /** @internal */
 export class IpcWebSocketBackend extends IpcWebSocket implements IpcSocketBackend {
+  // every backend receives every invoke via the shared IpcWebSocket.receivers, so the no-handler reply must consider all of them.
+  private static _backends = new Set<IpcWebSocketBackend>();
   private _handlers = new Map<string, (event: Event, methodName: string, ...args: any[]) => Promise<any>>();
   private _processingQueue: IpcWebSocketMessage[] = [];
 
   public constructor() {
     super();
+    IpcWebSocketBackend._backends.add(this);
     IpcWebSocket.receivers.add(async (e, m) => this.dispatch(e, m));
   }
 
@@ -169,29 +172,30 @@ export class IpcWebSocketBackend extends IpcWebSocket implements IpcSocketBacken
     const message = this._processingQueue.shift();
     if (message && message.method) {
       const handler = this._handlers.get(message.channel);
-      let response;
       if (handler) {
         let args = message.data;
         if (typeof (args) === "undefined")
           args = [];
 
-        response = await handler({} as any, message.method, ...args);
-      } else {
+        this.respond(message, await handler({} as any, message.method, ...args));
+      } else if (![...IpcWebSocketBackend._backends].some((backend) => backend._handlers.has(message.channel))) {
         // reply with an error rather than nothing, otherwise the caller waits forever.
         const msg = `No IpcHandler registered for channel "${message.channel}" (method "${message.method}"). Did you forget to call register() on your IpcHandler subclass on the backend?`;
         Logger.logError("core-common.IpcWebSocket", msg);
-        response = serializeIpcError(new Error(msg), false);
+        this.respond(message, serializeIpcError(new Error(msg), false));
       }
-
-      IpcWebSocket.transport.send({
-        type: IpcWebSocketMessageType.Response,
-        channel: message.channel,
-        response: message.request,
-        data: response,
-        sequence: -1,
-      });
     }
 
     await this.processMessages();
+  }
+
+  private respond(message: IpcWebSocketMessage, response: any) {
+    IpcWebSocket.transport.send({
+      type: IpcWebSocketMessageType.Response,
+      channel: message.channel,
+      response: message.request,
+      data: response,
+      sequence: -1,
+    });
   }
 }
